@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as L from '../site/js/logic.js';
+
+const now = L.parseDate('20261224', '1745');
+const H = 'Warehouse_Name,Arrival_Date,Arrival_Time,Due_Date,Due_Time,Order_No,Part_No,Receiving_Status,Supplier_Name,Box_Qty,Truck_Type,Transporter,Truck_No,Truck_License';
+const line = (o = {}) => {
+  const r = { wh: 'WH1', ad: '20261226', at: '2100', dd: '20271227', dt: '13:00', o: 'A1', p: 'P1', s: 'Default', sup: 'S', b: 1, tt: '6W', c: 'T', n: 1, l: 'X', ...o };
+  return [r.wh, r.ad, r.at, r.dd, r.dt, r.o, r.p, r.s, r.sup, r.b, r.tt, r.c, r.n, r.l].join(',') + ',';
+};
+const jobs = (...ls) => L.buildJobs(L.parseCsv([H, ...ls.map(line)].join('\r\n') + '\r\n'), now);
+
+test('wrong year is corrected to the year before', () => {
+  const [j] = jobs({});
+  assert.equal(L.fmtDate(j.due), '27/12/2027');
+  assert.equal(L.fmtDate(j.right) + ' ' + L.fmtTime(j.right), '27/12/2026 13:00');
+});
+test('correct due dates are left out, also across new year', () => {
+  assert.equal(jobs({ dd: '20261227' }, { ad: '20261231', dd: '20270102' }).length, 0);
+});
+test('works after new year: due 01/2028 for a truck of 01/2027', () => {
+  const [j] = jobs({ ad: '20270103', dd: '20280104' });
+  assert.equal(L.fmtDate(j.right), '04/01/2027');
+});
+test('180 days is accepted, 181 is wrong', () => {
+  const base = L.parseDate('20260101');
+  assert.equal(L.checkDue(base + 180 * L.DAY, base).wrong, false);
+  assert.equal(L.checkDue(base + 181 * L.DAY, base).wrong, true);
+});
+test('29 Feb becomes 28 Feb', () => {
+  assert.equal(L.fmtDate(L.yearBefore(L.parseDate('20280229', '0800'))), '28/02/2027');
+});
+test('no arrival compares with today; unreadable due is kept for a manual check', () => {
+  const r = jobs({ ad: '', at: '' }, { o: 'A2', dd: '20271399' }, { o: 'A3', dd: '' });
+  assert.equal(r.length, 3);
+  assert.equal(L.fmtDate(r[0].right), '27/12/2026');
+  assert.equal(r[1].right, null);
+});
+test('statuses: only known final ones are done', () => {
+  assert.deepEqual(jobs({ s: 'Default' }, { s: 'Received' }, { s: 'Stock' }, { s: 'Shipped' }, { s: 'Odd' }).map(j => j.done), [false, true, true, true, false]);
+});
+test('csv: quotes, header only, missing column, empty', () => {
+  assert.equal(jobs({ sup: '"A, ""B"""' })[0].supplier, 'A, "B"');
+  assert.equal(L.parseCsv(H + '\r\n').length, 0);
+  assert.throws(() => L.parseCsv('<html>'), /ไม่พบคอลัมน์/);
+  assert.throws(() => L.parseCsv(''), /ไฟล์ว่าง/);
+});
+test('groups per truck, next arrival first, late flag, no arrival last', () => {
+  const g = L.groupTrucks(jobs({ ad: '', at: '' }, {}, { o: 'A2', b: 3 }, { ad: '20261224', at: '1700', n: 2 }), now);
+  assert.deepEqual(g.map(x => x.jobs.length), [1, 2, 1]);
+  assert.deepEqual(g.map(x => x.late), [true, false, false]);
+  assert.equal(g[1].boxes, 4);
+  assert.equal(g[2].arrival, null);
+});
+test('filters: warehouse, words, done tab keeps 7 days', () => {
+  const all = jobs({ o: 'ZZ9' }, { wh: 'WH4' }, { s: 'Received', ad: '20261220' }, { s: 'Received', ad: '20261201' });
+  assert.equal(L.filterJobs(all, { wh: 'WH4' }, now).length, 1);
+  assert.equal(L.filterJobs(all, { q: 'zz9 p1' }, now).length, 1);
+  assert.equal(L.filterJobs(all, { done: true }, now).length, 1);
+});
+test('day labels', () => {
+  assert.equal(L.dayLabel(L.parseDate('20261224', '2100'), now), 'วันนี้ 24 ธ.ค. 2026');
+  assert.equal(L.dayLabel(L.parseDate('20261225'), now), 'พรุ่งนี้ 25 ธ.ค. 2026');
+});
+// Real export, checked locally only: REAL_CSV=<path> npm test
+test('real file', { skip: !process.env.REAL_CSV }, () => {
+  const j = L.buildJobs(L.parseCsv(readFileSync(process.env.REAL_CSV, 'utf8')), now);
+  const g = L.groupTrucks(j, now);
+  assert.equal(j.length, 54);
+  assert.ok(j.every(x => !x.done && L.fmtDate(x.right) === '27/12/2026'));
+  assert.deepEqual(g.map(x => [x.wh, x.jobs.length, x.boxes]), [['WH4', 28, 29], ['WH1', 4, 5], ['WH4', 11, 16], ['WH1', 11, 13]]);
+});

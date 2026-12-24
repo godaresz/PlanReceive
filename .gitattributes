@@ -1,0 +1,2 @@
+tools/*.ps1 -text
+tools/*.bat -text

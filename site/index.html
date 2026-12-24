@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>งานที่ต้อง Manual Receive | LDC-SR</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0F172A">
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=__BUILD_ID__">
+</head>
+<body data-build="__BUILD_ID__">
+  <div class="made-by">Made By Suwarot Thanabat L150081</div>
+  <header class="top">
+    <div class="wrap top-in">
+      <img src="icons/linex.png" alt="LINEX" class="logo">
+      <div class="title">
+        <h1>งานที่ต้อง Manual Receive</h1>
+        <p>รายการที่ Due Date ในระบบผิดปี</p>
+      </div>
+      <div class="updated" id="updated"></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="alert" class="alert" role="status" hidden></div>
+    <div class="tools">
+      <div class="search">
+        <label for="q" class="sr">ค้นหา</label>
+        <input id="q" type="search" placeholder="ค้นหา Order, Part, Supplier หรือทะเบียนรถ" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="seg" id="tabs" role="group" aria-label="สถานะ"></div>
+      <div class="seg" id="whs" role="group" aria-label="คลัง"></div>
+    </div>
+    <div id="list"></div>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="js/app.js?v=__BUILD_ID__"></script>
+</body>
+</html>
