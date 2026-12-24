@@ -69,7 +69,8 @@ export function buildJobs(rows, now) {
     jobs.push({
       wh: r.Warehouse_Name || '-', arrival, due, right, rawDue: `${r.Due_Date} ${r.Due_Time}`.trim(),
       carrier: r.Transporter || '', truckNo: r.Truck_No || '', plate: r.Truck_License || '', truckType: r.Truck_Type || '',
-      supplier: r.Supplier_Name || '-', supplierCode: r.Supplier_Code || '', order: r.Order_No, part: r.Part_No,
+      supplier: r.Supplier_Code || r.Supplier_Name || '-', supplierName: r.Supplier_Name || '',   // shown by code, name stays searchable
+      order: r.Order_No, part: r.Part_No,
       partName: r.Part_License || '',               // the system puts the part name in this column
       dock: r.Dock || '', pack: r.Package_Code || '', box: Number(r.Box_Qty) || 0, qty: Number(r.Qty) || 0,
       status: r.Receiving_Status, done: DONE.has(r.Receiving_Status.toLowerCase()),
@@ -84,7 +85,7 @@ export function filterJobs(jobs, { done = false, wh = '', q = '' }, now) {
   return jobs.filter(j => j.done === done
     && (!done || j.arrival === null || j.arrival > now - DONE_KEEP_DAYS * DAY)
     && (!wh || j.wh === wh)
-    && words.every(w => `${j.order} ${j.part} ${j.partName} ${j.supplier} ${j.supplierCode} ${j.plate} ${j.carrier}`.toLowerCase().includes(w)));
+    && words.every(w => `${j.order} ${j.part} ${j.partName} ${j.supplier} ${j.supplierName} ${j.plate} ${j.carrier}`.toLowerCase().includes(w)));
 }
 
 // One group per truck; next to arrive first, trucks without an arrival last

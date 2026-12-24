@@ -59,6 +59,12 @@ test('filters: warehouse, words, done tab keeps 7 days', () => {
   assert.equal(L.filterJobs(all, { q: 'zz9 p1' }, now).length, 1);
   assert.equal(L.filterJobs(all, { done: true }, now).length, 1);
 });
+test('supplier shows the code, name is the fallback and stays searchable', () => {
+  const j = L.buildJobs(L.parseCsv([H + ',Supplier_Code', line({ sup: 'LONG NAME' }) + 'ABC', line({ sup: 'NO CODE' })].join('\n')), now);
+  assert.deepEqual(j.map(x => x.supplier), ['ABC', 'NO CODE']);
+  assert.equal(L.filterJobs(j, { q: 'long' }, now).length, 1);
+  assert.equal(L.filterJobs(j, { q: 'abc' }, now).length, 1);
+});
 test('day labels', () => {
   assert.equal(L.dayLabel(L.parseDate('20261224', '2100'), now), 'วันนี้ 24 ธ.ค. 2026');
   assert.equal(L.dayLabel(L.parseDate('20261225'), now), 'พรุ่งนี้ 25 ธ.ค. 2026');
