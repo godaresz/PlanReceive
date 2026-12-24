@@ -39,7 +39,7 @@ function dueHtml(j) {
 
 function rowHtml(j, g) {
   return `<tr class="job"><td>${copyBtn(j.order)}</td><td class="part">${copyBtn(j.part)}</td><td class="name">${mark(j.partName)}</td>
-    <td class="n box" data-l="" data-q="${j.qty}">${j.box}</td><td class="n qty">${j.qty}</td><td class="dock" data-l="Dock">${esc(j.dock)}</td>
+    <td class="n box" data-l="" data-q="${j.qty}">${j.box} ${j.rack ? '<span class="rk">Rack</span>' : 'กล่อง'}</td><td class="n qty">${j.qty}</td><td class="dock" data-l="Dock">${esc(j.dock)}</td>
     ${g.sameDue ? '' : `<td class="due-c">${dueHtml(j)}</td>`}
     ${state.done ? `<td class="stat"><span class="done">✓ ${esc(j.status)}</span> ${j.received ? stamp(j.received) : ''}</td>` : ''}</tr>`;
 }
@@ -58,10 +58,10 @@ function truckHtml(g, isOpen) {
       <span class="when">${g.arrival === null ? '--:--' : L.fmtTime(g.arrival)}</span>
       <span class="who"><strong><span class="wh">${esc(g.wh)}</span>${g.suppliers.map(mark).join(', ')}</strong>
         <span>${truck.map(mark).join(' · ')}</span> ${g.late ? '<span class="late">ถึงเวลาแล้ว ยังไม่รับ</span>' : ''}</span>
-      <span class="counts"><span class="count"><b>${g.jobs.length}</b>รายการ</span><span class="count"><b>${g.boxes}</b>กล่อง</span></span><i class="chev"></i>
+      <span class="counts"><span class="count"><b>${g.jobs.length}</b>รายการ</span>${g.racks ? `<span class="count rack"><b>${g.racks}</b>Rack</span>` : ''}${g.boxes || !g.racks ? `<span class="count"><b>${g.boxes}</b>กล่อง</span>` : ''}</span><i class="chev"></i>
     </summary>
     <div class="body">${g.sameDue ? `<p class="due">${dueHtml(g.jobs[0])}</p>` : ''}
-      <table><thead><tr><th>Order No.</th><th>Part No.</th><th>ชื่อ Part</th><th class="n">กล่อง</th><th class="n">ชิ้น</th><th>Dock</th>
+      <table><thead><tr><th>Order No.</th><th>Part No.</th><th>ชื่อ Part</th><th class="n">จำนวน</th><th class="n">ชิ้น</th><th>Dock</th>
       ${g.sameDue ? '' : '<th>Due Date</th>'}${state.done ? '<th>สถานะ</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
   </details>`;
 }

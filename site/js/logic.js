@@ -4,6 +4,7 @@ export const MAX_GAP_DAYS = 180;      // Due later than arrival by more than thi
 export const STALE_MIN = 30;          // data older than this shows a warning
 export const DONE_KEEP_DAYS = 7;      // "received" tab keeps trucks of the last N days
 const DONE = new Set(['received', 'stock', 'shipped']);
+const RACK = new Set(['MOV', 'STP']);  // Package_Code that is a rack, everything else is a box
 const NEED = ['Warehouse_Name', 'Arrival_Date', 'Arrival_Time', 'Due_Date', 'Due_Time', 'Order_No', 'Part_No', 'Receiving_Status'];
 
 export const thaiNow = (ms = Date.now()) => ms + 7 * 3600000;
@@ -72,7 +73,7 @@ export function buildJobs(rows, now) {
       supplier: r.Supplier_Code || r.Supplier_Name || '-', supplierName: r.Supplier_Name || '',   // shown by code, name stays searchable
       order: r.Order_No, part: r.Part_No,
       partName: r.Part_License || '',               // the system puts the part name in this column
-      dock: r.Dock || '', pack: r.Package_Code || '', box: Number(r.Box_Qty) || 0, qty: Number(r.Qty) || 0,
+      dock: r.Dock || '', pack: r.Package_Code || '', rack: RACK.has((r.Package_Code || '').toUpperCase()), box: Number(r.Box_Qty) || 0, qty: Number(r.Qty) || 0,
       status: r.Receiving_Status, done: DONE.has(r.Receiving_Status.toLowerCase()),
       received: parseDate(r.Received_Date || '', r.Received_Time || ''),
     });
@@ -101,7 +102,8 @@ export function groupTrucks(jobs, now, newestFirst = false) {
   for (const g of groups) {
     g.jobs.sort((a, b) => cmp(a.supplier, b.supplier) || cmp(a.part, b.part) || cmp(a.order, b.order));
     g.suppliers = [...new Set(g.jobs.map(j => j.supplier))];
-    g.boxes = g.jobs.reduce((n, j) => n + j.box, 0);
+    g.boxes = g.jobs.reduce((n, j) => n + (j.rack ? 0 : j.box), 0);
+    g.racks = g.jobs.reduce((n, j) => n + (j.rack ? j.box : 0), 0);
     g.late = g.arrival !== null && g.arrival <= now && g.jobs.some(j => !j.done);
     g.sameDue = new Set(g.jobs.map(j => `${j.due}|${j.right}`)).size === 1;
   }

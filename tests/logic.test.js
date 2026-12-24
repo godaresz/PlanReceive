@@ -65,6 +65,12 @@ test('supplier shows the code, name is the fallback and stays searchable', () =>
   assert.equal(L.filterJobs(j, { q: 'long' }, now).length, 1);
   assert.equal(L.filterJobs(j, { q: 'abc' }, now).length, 1);
 });
+test('MOV and STP count as racks, other packages as boxes', () => {
+  const j = L.buildJobs(L.parseCsv([H + ',Package_Code', line({ b: 2 }) + 'STP', line({ b: 3 }) + 'MOV', line({ b: 4 }) + 'PTB', line({ b: 5 })].join('\n')), now);
+  assert.deepEqual(j.map(x => x.rack), [true, true, false, false]);
+  const [g] = L.groupTrucks(j, now);
+  assert.deepEqual([g.racks, g.boxes], [5, 9]);
+});
 test('day labels', () => {
   assert.equal(L.dayLabel(L.parseDate('20261224', '2100'), now), 'วันนี้ 24 ธ.ค. 2026');
   assert.equal(L.dayLabel(L.parseDate('20261225'), now), 'พรุ่งนี้ 25 ธ.ค. 2026');
@@ -75,5 +81,5 @@ test('real file', { skip: !process.env.REAL_CSV }, () => {
   const g = L.groupTrucks(j, now);
   assert.equal(j.length, 54);
   assert.ok(j.every(x => !x.done && L.fmtDate(x.right) === '27/12/2026'));
-  assert.deepEqual(g.map(x => [x.wh, x.jobs.length, x.boxes]), [['WH4', 28, 29], ['WH1', 4, 5], ['WH4', 11, 16], ['WH1', 11, 13]]);
+  assert.deepEqual(g.map(x => [x.wh, x.jobs.length, x.boxes, x.racks]), [['WH4', 28, 29, 0], ['WH1', 4, 5, 0], ['WH4', 11, 11, 5], ['WH1', 11, 13, 0]]);
 });
