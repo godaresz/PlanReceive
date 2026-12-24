@@ -75,7 +75,6 @@ h2.day.today { color: var(--ink); font-weight: 700; }
 .act .recv, #dlgOk { background: var(--blue); border-color: var(--blue); color: #fff; }
 .act .recv:hover, #dlgOk:hover { background: #1E40AF; }
 .web { display: inline-block; color: var(--amber) !important; background: var(--amber-t); font-weight: 600; border-radius: 6px; padding: 0 8px; }
-.out { display: block; margin: 16px auto 32px; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--ink-2); text-decoration: underline; cursor: pointer; }
 dialog { width: min(420px, calc(100vw - 32px)); border: 0; border-radius: 14px; padding: 20px; color: var(--ink); }
 dialog::backdrop { background: rgba(15,23,42,.55); }
 dialog h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.4; }
@@ -83,7 +82,8 @@ dialog p { margin: 0 0 10px; }
 dialog .note { padding: 8px 12px; border-radius: 8px; background: var(--amber-t); color: var(--amber); font-weight: 500; }
 dialog .warn { display: block; color: var(--red); font-weight: 600; }
 dialog label { display: block; font-weight: 500; }
-#pw { width: 100%; height: 46px; padding: 0 12px; border: 1px solid #9CA3AF; border-radius: 10px; }
+#emp { font: 600 18px var(--mono); text-transform: uppercase; }
+#emp, #empName { width: 100%; margin-bottom: 8px; height: 46px; padding: 0 12px; border: 1px solid #9CA3AF; border-radius: 10px; }
 .err { min-height: 26px; margin: 6px 0 !important; color: var(--red); font-weight: 600; }
 .help-btn { min-height: 44px; padding: 0 16px; border: 1px solid #94A3B8; border-radius: 10px; background: none; color: #fff; font-weight: 600; cursor: pointer; }
 .help-btn:hover { background: rgba(255,255,255,.12); }
@@ -150,3 +150,6 @@ mark { background: #FDE68A; color: inherit; border-radius: 2px; }
 @media (max-width: 359px) { .count { min-width: 40px; font-size: 13px; } .count b, .when { font-size: 20px; } .counts { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media print { .tools, .made-by { display: none; } }
+#emp::placeholder { font-weight: 500; color: #6B7280; text-transform: none; }
+dialog .hint { margin: 0; font-size: 14px; color: var(--ink-2); }
+.by { margin: 0 0 8px; }

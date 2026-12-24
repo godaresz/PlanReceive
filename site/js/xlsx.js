@@ -76,6 +76,6 @@ export function exportColumns(done) {
     { title: 'จำนวน', width: 10, type: 'num', get: j => j.box }, t('หน่วย', 9, j => (j.rack ? 'Rack' : 'กล่อง')),
     { title: 'ชิ้น', width: 8, type: 'num', get: j => j.qty }, t('Dock', 8, j => j.dock),
     { title: 'Due ในระบบ', width: 18, type: 'date', get: j => j.due ?? j.rawDue }, { title: 'Due ที่ถูก', width: 18, type: 'date', get: j => j.right ?? 'ตรวจสอบเอง' },
-    ...(done ? [t('สถานะ', 12, j => j.status), { title: 'รับเมื่อ', width: 18, type: 'date', get: j => j.received }] : []),
+    ...(done ? [t('สถานะ', 12, j => j.status), { title: 'รับเมื่อ', width: 18, type: 'date', get: j => j.received }, t('รหัสผู้รับ', 12, j => j.by || ''), t('ชื่อผู้รับ', 26, j => j.byName || '')] : []),
   ];
 }

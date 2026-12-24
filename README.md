@@ -21,19 +21,24 @@
 2. ดูแถว `Web` ในชีต `Log` หรือ `publish.log` ในโฟลเดอร์ `tools` ถ้าบอกว่า token หมดอายุ ให้ทำข้อ 1 และ 3 ใหม่ (ข้อติดตั้ง)
 
 ## ปุ่ม "รับแล้วทั้ง Supplier" (ตั้งค่าใน Firebase ครั้งเดียว)
-ใช้โปรเจกต์ Firebase เดียวกับ PlanDelivery เก็บที่ `manualreceive/marks`
-1. Authentication > Settings > User actions: ปิด "Enable create (sign-up)"
-2. Authentication > Users > Add user: `receive@delivery.co` แล้วตั้งรหัสทีมรับ (ห้ามใส่รหัสใน repo)
-3. Firestore > Rules: เพิ่มส่วนนี้ก่อน `match /{document=**}` แล้ว Publish (อย่าลบของ PlanDelivery)
+ใช้โปรเจกต์ Firebase เดียวกับ PlanDelivery เก็บที่ `manualreceive/marks` คนกดใส่รหัสพนักงานและชื่อ นามสกุล ไม่มีรหัสผ่าน
+
+Firestore > Rules: ใส่ส่วนนี้ก่อน `match /{document=**}` แล้ว Publish (อย่าลบของ PlanDelivery)
 ```text
-    // PlanReceive (Manual Receive page): anyone can see the marks, only the receiving team's account can change them
+    // PlanReceive (Manual Receive page): no login, whoever presses types an employee code and full name.
+    // One save can change only a few marks, so nobody can wipe the whole list in one go.
     match /manualreceive/marks {
+      function okMarks() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['m', 'by', 'name', 'at']) && d.by is string && d.by.matches('^[A-Z0-9]{4,10}$')
+          && d.name is string && d.name.size() >= 3 && d.name.size() <= 80
+          && d.at == request.time && d.m is map && d.m.size() <= 300;
+      }
       allow get: if true;
-      allow create, update: if request.auth != null && request.auth.token.email == 'receive@delivery.co'
-        && request.resource.data.keys().hasOnly(['m']) && request.resource.data.m is map;
+      allow create: if okMarks() && request.resource.data.m.size() <= 1;
+      allow update: if okMarks() && request.resource.data.m.diff(resource.data.m).affectedKeys().size() <= 6;
     }
 ```
-เปลี่ยนรหัส = ลบ user แล้วสร้างใหม่ด้วยชื่อเดิม
 
 ## สำหรับแก้เว็บ
 - `site/js/logic.js` กฎคัดงาน · `site/js/marks.js` ปุ่มรับแล้ว (Firestore) · `site/js/app.js` หน้าจอ · ทดสอบด้วย `npm test`

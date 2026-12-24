@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const DEMO = new URLSearchParams(location.search).has('demo');
 
-const state = { data: null, error: '', rows: null, done: false, wh: '', q: '', open: new Map(), picked: new Set(), jobs: [], marks: {}, marksOk: true, user: false };
+const state = { data: null, error: '', rows: null, done: false, wh: '', q: '', open: new Map(), picked: new Set(), jobs: [], marks: {}, marksOk: true };
 let visible = [];                                 // trucks on screen, in order
 try { state.wh = localStorage.getItem('mr_wh') || ''; } catch { /* storage blocked */ }
 
@@ -52,7 +52,10 @@ const wholeSupplier = (key, sup) => state.jobs.filter(j => L.truckKey(j) === key
 function actHtml(g) {
   const btns = g.suppliers.map(s => [s, wholeSupplier(g.key, s).length]).filter(([, n]) => n).map(([s, n]) =>
     `<button type="button" class="${state.done ? 'undo' : 'recv'}" data-sup="${esc(s)}">${state.done ? `ยกเลิกรับ ${esc(s)}` : `รับแล้วทั้ง ${esc(s)}`} ${n} รายการ</button>`);
-  return btns.length ? `<div class="act">${btns.join('')}</div>` : '';
+  // who pressed, once per supplier and press
+  const who = !state.done ? [] : [...new Set(g.jobs.filter(j => j.by).map(j =>
+    `${g.suppliers.length > 1 ? esc(j.supplier) + ' ' : ''}รับโดย <b>${esc(j.by)} ${esc(j.byName)}</b> <span class="nw">${stamp(j.byAt)}</span>`))];
+  return (who.length ? `<p class="by">${who.join('<br>')}</p>` : '') + (btns.length ? `<div class="act">${btns.join('')}</div>` : '');
 }
 
 function truckHtml(g, isOpen) {
@@ -108,7 +111,6 @@ function render() {
   $('updated').innerHTML = at ? `ข้อมูลเมื่อ <b>${L.fmtTime(L.thaiNow(at))}</b> ${L.dayLabel(L.thaiNow(at), now)}${DEMO ? ' (ตัวอย่าง)' : ''}` : '';
 
   const jobs = state.jobs = state.rows ? L.applyMarks(L.buildJobs(state.rows, now), state.marks) : [];
-  $('out').hidden = !state.user;
   const whs = [...new Set(jobs.map(j => j.wh))].sort();
   if (state.wh && !whs.includes(state.wh)) whs.push(state.wh);
   const count = done => L.filterJobs(jobs, { done, wh: state.wh, q: state.q }, now).length;
@@ -165,6 +167,7 @@ $('xls').addEventListener('click', () => {
 });
 
 // ---- mark a whole supplier as received (or take it back) ----
+const saved = key => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
 let job = null;                                   // what the open dialog is about
 function ask(key, sup) {
   const items = wholeSupplier(key, sup), g = L.groupTrucks(items, L.thaiNow())[0];
@@ -176,24 +179,21 @@ function ask(key, sup) {
     + (!job.undo && g.arrival > L.thaiNow() ? '<span class="warn">รถคันนี้ยังไม่ถึงเวลาเข้า</span>' : '');
   $('dlgNote').textContent = job.undo ? 'รายการจะกลับไปแท็บ "ค้าง"' : 'ปุ่มนี้แค่บอกทีม ยังต้อง Manual Receive ในระบบด้วย';
   $('dlgOk').textContent = job.undo ? 'ยกเลิกรับ' : 'รับแล้ว';
-  $('pwBox').hidden = state.user; $('pw').value = ''; $('dlgErr').textContent = '';
+  $('emp').value = saved('mr_emp'); $('empName').value = saved('mr_name'); $('dlgErr').textContent = '';
   $('dlg').showModal();
-  (state.user ? $('dlgOk') : $('pw')).focus();
+  ($('emp').value ? $('empName').value ? $('dlgOk') : $('empName') : $('emp')).focus();
 }
-const why = e => ({
-  'auth/invalid-credential': 'รหัสไม่ถูก ลองใหม่', 'auth/wrong-password': 'รหัสไม่ถูก ลองใหม่', 'auth/invalid-login-credentials': 'รหัสไม่ถูก ลองใหม่',
-  'auth/user-not-found': 'ยังไม่ได้สร้างบัญชีทีมรับใน Firebase', 'auth/too-many-requests': 'ใส่รหัสผิดหลายครั้ง รอสักครู่แล้วลองใหม่',
-  'permission-denied': 'บัญชีนี้ไม่มีสิทธิ์ ตรวจ Rules ใน Firebase',
-}[e.code] || 'ยืนยันการบันทึกไม่ได้ ตรวจอินเทอร์เน็ต แล้วดูในรายการก่อนกดใหม่');
+const why = e => (e.code === 'permission-denied' ? 'Firebase ไม่รับการบันทึก ตรวจ Rules' : 'ยืนยันการบันทึกไม่ได้ ตรวจอินเทอร์เน็ต แล้วดูในรายการก่อนกดใหม่');
 $('dlgForm').addEventListener('submit', async e => {
   e.preventDefault();
-  if (!state.user && !$('pw').value) { $('dlgErr').textContent = 'ใส่รหัสทีมรับ'; $('pw').focus(); return; }
-  const now = job;
+  const by = $('emp').value.replace(/\s/g, '').toUpperCase(), name = $('empName').value.trim().replace(/\s+/g, ' '), now = job;
+  if (!M.CODE.test(by)) { $('dlgErr').textContent = by ? 'รหัสพนักงานไม่ถูกแบบ ตัวอย่าง L150081' : 'ใส่รหัสพนักงาน'; $('emp').focus(); return; }
+  if (!/^\S{2,} \S{2,}/.test(name)) { $('dlgErr').textContent = 'ใส่ชื่อและนามสกุล เว้นวรรคตรงกลาง'; $('empName').focus(); return; }
   $('dlgOk').disabled = true; $('dlgErr').textContent = '';
   try {
-    if (!state.user) await M.signIn($('pw').value);
     const fresh = state.data?.at && Date.now() - Date.parse(state.data.at) < L.STALE_MIN * 60000;
-    await (now.undo ? M.undo(now.items) : M.receive(now.items, fresh ? new Set(state.jobs.filter(j => !j.done || j.web).map(L.itemKey)) : null));
+    await (now.undo ? M.undo(now.items, { by, name }) : M.receive(now.items, { by, name }, fresh ? new Set(state.jobs.filter(j => !j.done || j.web).map(L.itemKey)) : null));
+    try { localStorage.setItem('mr_emp', by); localStorage.setItem('mr_name', name); } catch { /* storage blocked */ }
     $('dlg').close();
     toast(now.undo ? `ยกเลิกรับ ${now.sup} แล้ว` : `รับ ${now.sup} แล้ว ${now.items.length} รายการ`);
   } catch (err) { $('dlgErr').textContent = why(err); }
@@ -203,7 +203,6 @@ $('helpBtn').addEventListener('click', () => { $('help').showModal(); $('help').
 $('helpClose').addEventListener('click', () => $('help').close());
 $('help').addEventListener('click', e => { if (e.target === $('help')) $('help').close(); });   // tap outside
 $('dlgNo').addEventListener('click', () => $('dlg').close());
-$('out').addEventListener('click', async () => { await M.signOut(); toast('ออกจากระบบแล้ว'); });
 
 $('q').addEventListener('input', e => { state.q = e.target.value; render(); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.done = b.dataset.v === '1'; render(); } });
@@ -238,7 +237,6 @@ load();
 let offTimer = 0;
 M.start({
   marks: m => { state.marks = m; render(); },
-  user: u => { state.user = u; render(); },
   online: ok => {                                 // short drops are normal, warn after 8 s
     clearTimeout(offTimer);
     if (ok) { if (!state.marksOk) { state.marksOk = true; render(); } } else offTimer = setTimeout(() => { state.marksOk = false; render(); }, 8000);

@@ -88,10 +88,13 @@ export const truckKey = j => JSON.stringify([j.wh, j.arrival, j.carrier, j.truck
 // Items marked on the web count as received until the system itself says so (web = system has not received it yet)
 export function applyMarks(jobs, marks) {
   const at = new Map();
-  for (const m of Object.values(marks || {})) for (const i of m.items) at.set(i, Math.max(m.at, at.get(i) ?? 0));
+  for (const m of Object.values(marks || {})) for (const i of m.items) if (!at.has(i) || m.at > at.get(i).at) at.set(i, m);
   for (const j of jobs) {
-    if (j.done || !at.has(itemKey(j))) continue;
-    Object.assign(j, { done: true, web: true, status: 'กดบนเว็บ ในระบบยังไม่รับ', received: thaiNow(at.get(itemKey(j))) });
+    const m = at.get(itemKey(j));
+    if (!m) continue;
+    Object.assign(j, { by: m.by || '', byName: m.name || '', byAt: thaiNow(m.at) });
+    if (j.done) continue;
+    Object.assign(j, { done: true, web: true, status: 'กดบนเว็บ ในระบบยังไม่รับ', received: thaiNow(m.at) });
   }
   return jobs;
 }

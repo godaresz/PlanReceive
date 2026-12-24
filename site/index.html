@@ -39,7 +39,6 @@
       <button type="button" id="xls" class="xls" disabled>ดึง Excel</button>
     </div>
     <div id="list"></div>
-    <button type="button" id="out" class="out" hidden>ออกจากระบบทีมรับ</button>
   </main>
   <dialog id="help" class="help" aria-labelledby="helpTitle">
     <h2 id="helpTitle">วิธีใช้</h2>
@@ -55,7 +54,7 @@
       <ol>
         <li>Manual Receive ในระบบ ดู Due ที่ถูกได้ที่ตัวเลขสีเขียว</li>
         <li>กลับมาที่หน้านี้ แตะที่รถ แล้วกด <b>รับแล้วทั้ง (Supplier)</b> เพื่อบอกทีม</li>
-        <li>ครั้งแรกใส่รหัสทีมรับ แล้วเครื่องจะจำไว้</li>
+        <li>ใส่รหัสพนักงาน และชื่อ นามสกุลผู้รับงาน เครื่องจะจำไว้ให้ ถ้าใช้เครื่องร่วมกัน ดูให้เป็นชื่อของตัวเองก่อนกด</li>
       </ol>
       <p class="note">ปุ่มบนเว็บไม่ได้รับของในระบบให้</p>
       <p>กดผิด: ไปแท็บ <b>รับแล้ว</b> แตะที่รถ แล้วกด <b>ยกเลิกรับ</b></p>
@@ -77,11 +76,11 @@
       <h2 id="dlgTitle"></h2>
       <p id="dlgText"></p>
       <p id="dlgNote" class="note"></p>
-      <div id="pwBox">
-        <input type="text" name="username" value="receive@delivery.co" autocomplete="username" hidden>
-        <label for="pw">รหัสทีมรับ (ใส่ครั้งเดียวต่อเครื่อง)</label>
-        <input id="pw" type="password" autocomplete="current-password">
-      </div>
+      <label for="emp">รหัสพนักงาน</label>
+      <input id="emp" type="text" placeholder="เช่น L150081" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12">
+      <label for="empName">ชื่อ นามสกุล ผู้รับงาน</label>
+      <input id="empName" type="text" autocomplete="off" spellcheck="false" maxlength="80">
+      <p class="hint">รหัสและชื่อจะแสดงบนเว็บ ทุกคนที่มีลิงก์เห็นได้</p>
       <p id="dlgErr" class="err" role="alert"></p>
       <div class="btns"><button type="button" id="dlgNo">ไม่ใช่</button><button type="submit" id="dlgOk"></button></div>
     </form>

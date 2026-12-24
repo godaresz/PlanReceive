@@ -74,10 +74,11 @@ test('MOV and STP count as racks, other packages as boxes', () => {
 });
 test('web marks: whole supplier done, new items stay pending, system status wins', () => {
   const build = (...o) => jobs(...o), key = o => L.itemKey(build(o)[0]);
-  const marks = { a: { at: Date.parse('2026-12-24T14:35:00Z'), items: [key({ o: 'A1' }), key({ o: 'A2' })] } };
+  const marks = { a: { at: Date.parse('2026-12-24T14:35:00Z'), by: 'L150081', name: 'Test User', items: [key({ o: 'A1' }), key({ o: 'A2' })] } };
   const j = L.applyMarks(build({ o: 'A1', at: '2300' }, { o: 'A2', s: 'Received' }, { o: 'A3' }, { o: 'A1', sup: 'OTHER' }), marks);
   assert.deepEqual(j.map(x => [x.done, !!x.web]), [[true, true], [true, false], [false, false], [false, false]]);
   assert.equal(L.fmtTime(j[0].received), '21:35');
+  assert.deepEqual([j[0].by, j[0].byName, j[1].by, j[2].by], ['L150081', 'Test User', 'L150081', undefined], 'who pressed stays after the system has it');
   const old = L.applyMarks(build({ o: 'A1', ad: '20261201' }), marks);
   assert.equal(L.filterJobs(old, { done: true }, now).length, 1, 'never hidden while the system has not received it');
 });
@@ -100,5 +101,5 @@ test('excel export: valid zip parts, text ids, escaped text, extra columns for r
   assert.match(text, /t="inlineStr"><is><t xml:space="preserve">0012</);
   assert.match(text, /A&amp;B/);
   assert.match(text, /ตรวจสอบเอง/);
-  assert.equal(exportColumns(true).length, exportColumns(false).length + 2);
+  assert.equal(exportColumns(true).length, exportColumns(false).length + 4);
 });
