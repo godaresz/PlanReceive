@@ -94,6 +94,7 @@ dialog label { display: block; font-weight: 500; }
 .help b, .nw { white-space: nowrap; }
 .help ul, .help ol { margin: 0 0 10px; padding-left: 24px; }
 .help li { margin-bottom: 4px; }
+.help img { display: block; width: 100%; max-width: 320px; height: auto; margin: 8px 0 14px; border: 1px solid #CBD5E1; border-radius: 10px; }
 .help dl { margin: 0; }
 .help dd { margin: 2px 0 10px; }
 .help .btns { padding: 12px 20px 16px; border-top: 1px solid var(--line); }

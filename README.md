@@ -42,5 +42,6 @@ Firestore > Rules: ใส่ส่วนนี้ก่อน `match /{document=
 
 ## สำหรับแก้เว็บ
 - `site/js/logic.js` กฎคัดงาน · `site/js/marks.js` ปุ่มรับแล้ว (Firestore) · `site/js/app.js` หน้าจอ · ทดสอบด้วย `npm test`
+- รูปในหน้า "วิธีใช้" อยู่ใน `site/help/` เปลี่ยนปุ่มแล้วให้ถ่ายใหม่ด้วย `tools/help-shots.cjs`
 - `?demo` ท้าย URL = ข้อมูลสมมติ
 - push เข้า `main` = ขึ้นเว็บ
