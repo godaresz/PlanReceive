@@ -120,6 +120,7 @@ export function groupTrucks(jobs, now, newestFirst = false) {
   for (const g of groups) {
     g.jobs.sort((a, b) => cmp(a.supplier, b.supplier) || cmp(a.part, b.part) || cmp(a.order, b.order));
     g.suppliers = [...new Set(g.jobs.map(j => j.supplier))];
+    g.rights = [...new Set(g.jobs.map(j => j.right).filter(x => x !== null))].sort((a, b) => a - b);   // the due printed on Part Tag / DN
     g.docks = [...new Set(g.jobs.map(j => j.dock).filter(Boolean))].sort();
     g.boxes = g.jobs.reduce((n, j) => n + (j.rack ? 0 : j.box), 0);
     g.racks = g.jobs.reduce((n, j) => n + (j.rack ? j.box : 0), 0);
