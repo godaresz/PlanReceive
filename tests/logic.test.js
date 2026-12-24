@@ -72,6 +72,15 @@ test('MOV and STP count as racks, other packages as boxes', () => {
   const [g] = L.groupTrucks(j, now);
   assert.deepEqual([g.racks, g.boxes], [5, 9]);
 });
+test('web marks: whole supplier done, new items stay pending, system status wins', () => {
+  const build = (...o) => jobs(...o), key = o => L.itemKey(build(o)[0]);
+  const marks = { a: { at: Date.parse('2026-12-24T14:35:00Z'), items: [key({ o: 'A1' }), key({ o: 'A2' })] } };
+  const j = L.applyMarks(build({ o: 'A1', at: '2300' }, { o: 'A2', s: 'Received' }, { o: 'A3' }, { o: 'A1', sup: 'OTHER' }), marks);
+  assert.deepEqual(j.map(x => [x.done, !!x.web]), [[true, true], [true, false], [false, false], [false, false]]);
+  assert.equal(L.fmtTime(j[0].received), '21:35');
+  const old = L.applyMarks(build({ o: 'A1', ad: '20261201' }), marks);
+  assert.equal(L.filterJobs(old, { done: true }, now).length, 1, 'never hidden while the system has not received it');
+});
 test('day labels', () => {
   assert.equal(L.dayLabel(L.parseDate('20261224', '2100'), now), 'วันนี้ 24 ธ.ค. 2026');
   assert.equal(L.dayLabel(L.parseDate('20261225'), now), 'พรุ่งนี้ 25 ธ.ค. 2026');

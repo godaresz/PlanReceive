@@ -20,7 +20,22 @@
 1. Excel ยังเปิดอยู่ไหม ชีต `Log` มี ERROR ไหม
 2. ดูแถว `Web` ในชีต `Log` หรือ `publish.log` ในโฟลเดอร์ `tools` ถ้าบอกว่า token หมดอายุ ให้ทำข้อ 1 และ 3 ใหม่ (ข้อติดตั้ง)
 
+## ปุ่ม "รับแล้วทั้ง Supplier" (ตั้งค่าใน Firebase ครั้งเดียว)
+ใช้โปรเจกต์ Firebase เดียวกับ PlanDelivery เก็บที่ `manualreceive/marks`
+1. Authentication > Settings > User actions: ปิด "Enable create (sign-up)"
+2. Authentication > Users > Add user: `receive@delivery.co` แล้วตั้งรหัสทีมรับ (ห้ามใส่รหัสใน repo)
+3. Firestore > Rules: เพิ่มส่วนนี้ก่อน `match /{document=**}` แล้ว Publish (อย่าลบของ PlanDelivery)
+```text
+    // PlanReceive (Manual Receive page): anyone can see the marks, only the receiving team's account can change them
+    match /manualreceive/marks {
+      allow get: if true;
+      allow create, update: if request.auth != null && request.auth.token.email == 'receive@delivery.co'
+        && request.resource.data.keys().hasOnly(['m']) && request.resource.data.m is map;
+    }
+```
+เปลี่ยนรหัส = ลบ user แล้วสร้างใหม่ด้วยชื่อเดิม
+
 ## สำหรับแก้เว็บ
-- `site/js/logic.js` กฎคัดงาน · `site/js/app.js` หน้าจอ · ทดสอบด้วย `npm test`
+- `site/js/logic.js` กฎคัดงาน · `site/js/marks.js` ปุ่มรับแล้ว (Firestore) · `site/js/app.js` หน้าจอ · ทดสอบด้วย `npm test`
 - `?demo` ท้าย URL = ข้อมูลสมมติ
 - push เข้า `main` = ขึ้นเว็บ

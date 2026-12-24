@@ -1,11 +1,12 @@
 const v = new URL(import.meta.url).search;
 const L = await import('./logic.js' + v);
 const X = await import('./xlsx.js' + v);
+const M = await import('./marks.js' + v);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const DEMO = new URLSearchParams(location.search).has('demo');
 
-const state = { data: null, error: '', rows: null, done: false, wh: '', q: '', open: new Map(), picked: new Set() };
+const state = { data: null, error: '', rows: null, done: false, wh: '', q: '', open: new Map(), picked: new Set(), jobs: [], marks: {}, marksOk: true, user: false };
 let visible = [];                                 // trucks on screen, in order
 try { state.wh = localStorage.getItem('mr_wh') || ''; } catch { /* storage blocked */ }
 
@@ -43,7 +44,15 @@ function rowHtml(j, g) {
   return `<tr class="job"><td>${copyBtn(j.order)}</td><td class="part">${copyBtn(j.part)}</td><td class="name">${mark(j.partName)}</td>
     <td class="n box" data-l="" data-q="${j.qty}">${j.box} ${j.rack ? '<span class="rk">Rack</span>' : 'กล่อง'}</td><td class="n qty">${j.qty}</td><td class="dock" data-l="Dock">${esc(j.dock)}</td>
     ${g.sameDue ? '' : `<td class="due-c">${dueHtml(j)}</td>`}
-    ${state.done ? `<td class="stat"><span class="done">✓ ${esc(j.status)}</span> ${j.received ? stamp(j.received) : ''}</td>` : ''}</tr>`;
+    ${state.done ? `<td class="stat"><span class="${j.web ? 'web' : 'done'}">${j.web ? '' : '✓ '}${esc(j.status)}</span> ${j.received ? stamp(j.received) : ''}</td>` : ''}</tr>`;
+}
+
+// Always the whole supplier on this truck, also while a search shows only part of it
+const wholeSupplier = (key, sup) => state.jobs.filter(j => L.truckKey(j) === key && j.supplier === sup && (state.done ? j.web : !j.done));
+function actHtml(g) {
+  const btns = g.suppliers.map(s => [s, wholeSupplier(g.key, s).length]).filter(([, n]) => n).map(([s, n]) =>
+    `<button type="button" class="${state.done ? 'undo' : 'recv'}" data-sup="${esc(s)}">${state.done ? `ยกเลิกรับ ${esc(s)}` : `รับแล้วทั้ง ${esc(s)}`} ${n} รายการ</button>`);
+  return btns.length ? `<div class="act">${btns.join('')}</div>` : '';
 }
 
 function truckHtml(g, isOpen) {
@@ -60,10 +69,10 @@ function truckHtml(g, isOpen) {
       <button type="button" class="pick" role="checkbox" aria-checked="${state.picked.has(g.key)}" aria-label="เลือกรถ ${esc(g.wh)} ${esc(g.suppliers.join(', '))} เพื่อดึง Excel"></button>
       <span class="when">${g.arrival === null ? '--:--' : L.fmtTime(g.arrival)}</span>
       <span class="who"><strong><span class="wh">${esc(g.wh)}</span>${g.suppliers.map(mark).join(', ')}</strong>
-        <span>${truck.map(mark).join(' · ')}</span> ${g.late ? '<span class="late">ถึงเวลาแล้ว ยังไม่รับ</span>' : ''}</span>
+        <span>${truck.map(mark).join(' · ')}</span> ${g.late ? '<span class="late">ถึงเวลาแล้ว ยังไม่รับ</span>' : ''}${state.done && g.jobs.some(j => j.web) ? '<span class="web">ในระบบยังไม่รับ</span>' : ''}</span>
       <span class="counts"><span class="count"><b>${g.jobs.length}</b>รายการ</span>${g.racks ? `<span class="count rack"><b>${g.racks}</b>Rack</span>` : ''}${g.boxes || !g.racks ? `<span class="count"><b>${g.boxes}</b>กล่อง</span>` : ''}</span><i class="chev"></i>
     </summary>
-    <div class="body">${g.sameDue ? `<p class="due">${dueHtml(g.jobs[0])}</p>` : ''}
+    <div class="body">${g.sameDue ? `<p class="due">${dueHtml(g.jobs[0])}</p>` : ''}${actHtml(g)}
       <table><thead><tr><th>Order No.</th><th>Part No.</th><th>ชื่อ Part</th><th class="n">จำนวน</th><th class="n">ชิ้น</th><th>Dock</th>
       ${g.sameDue ? '' : '<th>Due Date</th>'}${state.done ? '<th>สถานะ</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>
   </details>`;
@@ -87,6 +96,7 @@ function renderAlert(ageMin) {
     const age = ageMin < 120 ? `${Math.floor(ageMin)} นาที` : `${Math.floor(ageMin / 60)} ชั่วโมง`;
     text = `ข้อมูลไม่อัปเดตมา ${age} ตรวจว่า Excel ที่ดาวน์โหลดยังเปิดอยู่ ก่อนใช้รายการนี้`;
   }
+  if (!state.marksOk) text += `${text ? ' · ' : ''}เชื่อมต่อสถานะที่กดบนเว็บไม่ได้ งานที่เพื่อนกดรับแล้วอาจยังแสดงเป็นค้าง`;
   a.hidden = !text; a.textContent = text; a.classList.toggle('bad', bad);
 }
 
@@ -97,7 +107,8 @@ function render() {
   renderAlert(at ? (Date.now() - at) / 60000 : 0);
   $('updated').innerHTML = at ? `ข้อมูลเมื่อ <b>${L.fmtTime(L.thaiNow(at))}</b> ${L.dayLabel(L.thaiNow(at), now)}${DEMO ? ' (ตัวอย่าง)' : ''}` : '';
 
-  const jobs = state.rows ? L.buildJobs(state.rows, now) : [];
+  const jobs = state.jobs = state.rows ? L.applyMarks(L.buildJobs(state.rows, now), state.marks) : [];
+  $('out').hidden = !state.user;
   const whs = [...new Set(jobs.map(j => j.wh))].sort();
   if (state.wh && !whs.includes(state.wh)) whs.push(state.wh);
   const count = done => L.filterJobs(jobs, { done, wh: state.wh, q: state.q }, now).length;
@@ -153,6 +164,44 @@ $('xls').addEventListener('click', () => {
   toast(`ดึง Excel ${groups.length} คัน ${jobs.length} รายการ`);
 });
 
+// ---- mark a whole supplier as received (or take it back) ----
+let job = null;                                   // what the open dialog is about
+function ask(key, sup) {
+  const items = wholeSupplier(key, sup), g = L.groupTrucks(items, L.thaiNow())[0];
+  if (!g) return;
+  job = { items: items.map(L.itemKey), undo: state.done, sup };
+  const amount = [`${items.length} รายการ`, g.racks && `${g.racks} Rack`, g.boxes && `${g.boxes} กล่อง`].filter(Boolean).join(' · ');
+  $('dlgTitle').textContent = job.undo ? `ยกเลิกรับ ${sup}?` : `รับแล้วทั้ง ${sup}?`;
+  $('dlgText').innerHTML = `<b>${amount}</b><br>${esc(g.wh)} รถเข้า ${g.arrival === null ? 'ยังไม่ระบุเวลา' : stamp(g.arrival)}${g.truckNo ? ` คันที่ ${esc(g.truckNo)}` : ''}`
+    + (!job.undo && g.arrival > L.thaiNow() ? '<span class="warn">รถคันนี้ยังไม่ถึงเวลาเข้า</span>' : '');
+  $('dlgNote').textContent = job.undo ? 'รายการจะกลับไปแท็บ "ค้าง"' : 'ปุ่มนี้แค่บอกทีม ยังต้อง Manual Receive ในระบบด้วย';
+  $('dlgOk').textContent = job.undo ? 'ยกเลิกรับ' : 'รับแล้ว';
+  $('pwBox').hidden = state.user; $('pw').value = ''; $('dlgErr').textContent = '';
+  $('dlg').showModal();
+  (state.user ? $('dlgOk') : $('pw')).focus();
+}
+const why = e => ({
+  'auth/invalid-credential': 'รหัสไม่ถูก ลองใหม่', 'auth/wrong-password': 'รหัสไม่ถูก ลองใหม่', 'auth/invalid-login-credentials': 'รหัสไม่ถูก ลองใหม่',
+  'auth/user-not-found': 'ยังไม่ได้สร้างบัญชีทีมรับใน Firebase', 'auth/too-many-requests': 'ใส่รหัสผิดหลายครั้ง รอสักครู่แล้วลองใหม่',
+  'permission-denied': 'บัญชีนี้ไม่มีสิทธิ์ ตรวจ Rules ใน Firebase',
+}[e.code] || 'ยืนยันการบันทึกไม่ได้ ตรวจอินเทอร์เน็ต แล้วดูในรายการก่อนกดใหม่');
+$('dlgForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!state.user && !$('pw').value) { $('dlgErr').textContent = 'ใส่รหัสทีมรับ'; $('pw').focus(); return; }
+  const now = job;
+  $('dlgOk').disabled = true; $('dlgErr').textContent = '';
+  try {
+    if (!state.user) await M.signIn($('pw').value);
+    const fresh = state.data?.at && Date.now() - Date.parse(state.data.at) < L.STALE_MIN * 60000;
+    await (now.undo ? M.undo(now.items) : M.receive(now.items, fresh ? new Set(state.jobs.filter(j => !j.done || j.web).map(L.itemKey)) : null));
+    $('dlg').close();
+    toast(now.undo ? `ยกเลิกรับ ${now.sup} แล้ว` : `รับ ${now.sup} แล้ว ${now.items.length} รายการ`);
+  } catch (err) { $('dlgErr').textContent = why(err); }
+  $('dlgOk').disabled = false;
+});
+$('dlgNo').addEventListener('click', () => $('dlg').close());
+$('out').addEventListener('click', async () => { await M.signOut(); toast('ออกจากระบบแล้ว'); });
+
 $('q').addEventListener('input', e => { state.q = e.target.value; render(); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.done = b.dataset.v === '1'; render(); } });
 $('whs').addEventListener('click', e => {
@@ -171,6 +220,8 @@ $('list').addEventListener('click', async e => {
     lastHtml = ''; renderXls();
     return;
   }
+  const act = e.target.closest('[data-sup]');
+  if (act) { ask(act.closest('.truck').dataset.key, act.dataset.sup); return; }
   const sum = e.target.closest('summary');
   if (sum && !state.q.trim()) state.open.set(sum.parentElement.dataset.key, !sum.parentElement.open);
   const b = e.target.closest('[data-copy]'); if (!b) return;
@@ -181,5 +232,14 @@ $('list').addEventListener('click', async e => {
 
 render();
 load();
+let offTimer = 0;
+M.start({
+  marks: m => { state.marks = m; render(); },
+  user: u => { state.user = u; render(); },
+  online: ok => {                                 // short drops are normal, warn after 8 s
+    clearTimeout(offTimer);
+    if (ok) { if (!state.marksOk) { state.marksOk = true; render(); } } else offTimer = setTimeout(() => { state.marksOk = false; render(); }, 8000);
+  },
+}, DEMO);
 setInterval(load, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });

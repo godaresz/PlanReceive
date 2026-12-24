@@ -81,10 +81,25 @@ export function buildJobs(rows, now) {
   return jobs;
 }
 
+// An item is the same item even when the system moves it to another truck or time
+export const itemKey = j => [j.wh, j.supplier, j.order, j.part].join('|');
+export const truckKey = j => JSON.stringify([j.wh, j.arrival, j.carrier, j.truckNo, j.plate]);
+
+// Items marked on the web count as received until the system itself says so (web = system has not received it yet)
+export function applyMarks(jobs, marks) {
+  const at = new Map();
+  for (const m of Object.values(marks || {})) for (const i of m.items) at.set(i, Math.max(m.at, at.get(i) ?? 0));
+  for (const j of jobs) {
+    if (j.done || !at.has(itemKey(j))) continue;
+    Object.assign(j, { done: true, web: true, status: 'กดบนเว็บ ในระบบยังไม่รับ', received: thaiNow(at.get(itemKey(j))) });
+  }
+  return jobs;
+}
+
 export function filterJobs(jobs, { done = false, wh = '', q = '' }, now) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   return jobs.filter(j => j.done === done
-    && (!done || j.arrival === null || j.arrival > now - DONE_KEEP_DAYS * DAY)
+    && (!done || j.web || j.arrival === null || j.arrival > now - DONE_KEEP_DAYS * DAY)
     && (!wh || j.wh === wh)
     && words.every(w => `${j.order} ${j.part} ${j.partName} ${j.supplier} ${j.supplierName} ${j.plate} ${j.carrier}`.toLowerCase().includes(w)));
 }
@@ -93,7 +108,7 @@ export function filterJobs(jobs, { done = false, wh = '', q = '' }, now) {
 export function groupTrucks(jobs, now, newestFirst = false) {
   const map = new Map();
   for (const j of jobs) {
-    const key = JSON.stringify([j.wh, j.arrival, j.carrier, j.truckNo, j.plate]);
+    const key = truckKey(j);
     if (!map.has(key)) map.set(key, { key, wh: j.wh, arrival: j.arrival, carrier: j.carrier, truckNo: j.truckNo, plate: j.plate, truckType: j.truckType, jobs: [] });
     map.get(key).jobs.push(j);
   }

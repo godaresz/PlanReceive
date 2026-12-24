@@ -38,7 +38,22 @@
       <button type="button" id="xls" class="xls" disabled>ดึง Excel</button>
     </div>
     <div id="list"></div>
+    <button type="button" id="out" class="out" hidden>ออกจากระบบทีมรับ</button>
   </main>
+  <dialog id="dlg" aria-labelledby="dlgTitle">
+    <form id="dlgForm">
+      <h2 id="dlgTitle"></h2>
+      <p id="dlgText"></p>
+      <p id="dlgNote" class="note"></p>
+      <div id="pwBox">
+        <input type="text" name="username" value="receive@delivery.co" autocomplete="username" hidden>
+        <label for="pw">รหัสทีมรับ (ใส่ครั้งเดียวต่อเครื่อง)</label>
+        <input id="pw" type="password" autocomplete="current-password">
+      </div>
+      <p id="dlgErr" class="err" role="alert"></p>
+      <div class="btns"><button type="button" id="dlgNo">ไม่ใช่</button><button type="submit" id="dlgOk"></button></div>
+    </form>
+  </dialog>
   <div id="toast" class="toast" role="status"></div>
   <script type="module" src="js/app.js?v=__BUILD_ID__"></script>
 </body>
