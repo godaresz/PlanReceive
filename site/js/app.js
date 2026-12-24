@@ -1,10 +1,12 @@
 const v = new URL(import.meta.url).search;
 const L = await import('./logic.js' + v);
+const X = await import('./xlsx.js' + v);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const DEMO = new URLSearchParams(location.search).has('demo');
 
-const state = { data: null, error: '', rows: null, done: false, wh: '', q: '', open: new Map() };
+const state = { data: null, error: '', rows: null, done: false, wh: '', q: '', open: new Map(), picked: new Set() };
+let visible = [];                                 // trucks on screen, in order
 try { state.wh = localStorage.getItem('mr_wh') || ''; } catch { /* storage blocked */ }
 
 async function load() {
@@ -55,6 +57,7 @@ function truckHtml(g, isOpen) {
   const truck = [g.carrier, g.truckNo && `คันที่ ${g.truckNo}`, g.plate && `ทะเบียน ${g.plate}`, g.truckType].filter(Boolean);
   return `<details class="truck" data-key="${esc(g.key)}" ${isOpen ? 'open' : ''}>
     <summary>
+      <button type="button" class="pick" role="checkbox" aria-checked="${state.picked.has(g.key)}" aria-label="เลือกรถ ${esc(g.wh)} ${esc(g.suppliers.join(', '))} เพื่อดึง Excel"></button>
       <span class="when">${g.arrival === null ? '--:--' : L.fmtTime(g.arrival)}</span>
       <span class="who"><strong><span class="wh">${esc(g.wh)}</span>${g.suppliers.map(mark).join(', ')}</strong>
         <span>${truck.map(mark).join(' · ')}</span> ${g.late ? '<span class="late">ถึงเวลาแล้ว ยังไม่รับ</span>' : ''}</span>
@@ -103,6 +106,7 @@ function render() {
 
   const shown = L.filterJobs(jobs, state, now);
   const groups = L.groupTrucks(shown, now, state.done);
+  visible = groups; renderXls();
   let html = '', day = null;
   groups.forEach(g => {
     const label = L.dayLabel(g.arrival, now);
@@ -121,6 +125,34 @@ function emptyHtml(jobs) {
   return box('ไม่มีงานค้าง', jobs.length ? `รับครบแล้ว${state.wh ? ' ใน ' + esc(state.wh) : ''}` : 'ไม่พบงานที่ Due Date ผิดในข้อมูลล่าสุด');
 }
 
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('on');
+  clearTimeout(window.toastTimer); window.toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2000);
+}
+
+// Ticked trucks that are on screen; nothing ticked = everything on screen
+function toExport() {
+  const picked = visible.filter(g => state.picked.has(g.key));
+  return { groups: picked.length ? picked : visible, picked: picked.length };
+}
+function renderXls() {
+  const { groups, picked } = toExport();
+  $('xls').disabled = !groups.length;
+  $('xls').textContent = picked ? `ดึง Excel ${picked} คัน` : 'ดึง Excel ทั้งหมด';
+}
+$('xls').addEventListener('click', () => {
+  const { groups } = toExport(), jobs = groups.flatMap(g => g.jobs);
+  if (!jobs.length) return;
+  const file = X.buildXlsx(state.done ? 'รับแล้ว' : 'Manual Receive', X.exportColumns(state.done), jobs);
+  const at = L.thaiNow(), a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([file], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = `ManualReceive_${L.fmtDate(at).split('/').reverse().join('')}_${L.fmtTime(at).replace(':', '')}.xlsx`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast(`ดึง Excel ${groups.length} คัน ${jobs.length} รายการ`);
+});
+
 $('q').addEventListener('input', e => { state.q = e.target.value; render(); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.done = b.dataset.v === '1'; render(); } });
 $('whs').addEventListener('click', e => {
@@ -130,14 +162,21 @@ $('whs').addEventListener('click', e => {
   render();
 });
 $('list').addEventListener('click', async e => {
+  const pick = e.target.closest('.pick');
+  if (pick) {
+    e.preventDefault();                           // do not open the truck
+    const key = pick.closest('.truck').dataset.key;
+    if (!state.picked.delete(key)) state.picked.add(key);
+    pick.setAttribute('aria-checked', state.picked.has(key));
+    lastHtml = ''; renderXls();
+    return;
+  }
   const sum = e.target.closest('summary');
   if (sum && !state.q.trim()) state.open.set(sum.parentElement.dataset.key, !sum.parentElement.open);
   const b = e.target.closest('[data-copy]'); if (!b) return;
   let ok = true;
   try { await navigator.clipboard.writeText(b.dataset.copy); } catch { ok = false; }
-  $('toast').textContent = ok ? `คัดลอก ${b.dataset.copy} แล้ว` : 'คัดลอกไม่ได้ กดค้างที่เลขแทน';
-  $('toast').classList.add('on');
-  clearTimeout(window.toastTimer); window.toastTimer = setTimeout(() => $('toast').classList.remove('on'), 1600);
+  toast(ok ? `คัดลอก ${b.dataset.copy} แล้ว` : 'คัดลอกไม่ได้ กดค้างที่เลขแทน');
 });
 
 render();

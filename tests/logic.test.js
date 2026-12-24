@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { buildXlsx, exportColumns } from '../site/js/xlsx.js';
 import * as L from '../site/js/logic.js';
 
 const now = L.parseDate('20261224', '1745');
@@ -82,4 +83,13 @@ test('real file', { skip: !process.env.REAL_CSV }, () => {
   assert.equal(j.length, 54);
   assert.ok(j.every(x => !x.done && L.fmtDate(x.right) === '27/12/2026'));
   assert.deepEqual(g.map(x => [x.wh, x.jobs.length, x.boxes, x.racks]), [['WH4', 28, 29, 0], ['WH1', 4, 5, 0], ['WH4', 11, 11, 5], ['WH1', 11, 13, 0]]);
+});
+test('excel export: valid zip parts, text ids, escaped text, extra columns for received', () => {
+  const j = jobs({ o: '0012', sup: 'A&B' }, { dd: '20271399' });
+  const text = new TextDecoder().decode(buildXlsx('Manual Receive', exportColumns(false), j));
+  assert.ok(text.startsWith('PK'));
+  assert.match(text, /t="inlineStr"><is><t xml:space="preserve">0012</);
+  assert.match(text, /A&amp;B/);
+  assert.match(text, /ตรวจสอบเอง/);
+  assert.equal(exportColumns(true).length, exportColumns(false).length + 2);
 });
