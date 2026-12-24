@@ -199,6 +199,9 @@ $('dlgForm').addEventListener('submit', async e => {
   } catch (err) { $('dlgErr').textContent = why(err); }
   $('dlgOk').disabled = false;
 });
+$('helpBtn').addEventListener('click', () => { $('help').showModal(); $('help').querySelector('.help-in').scrollTop = 0; });
+$('helpClose').addEventListener('click', () => $('help').close());
+$('help').addEventListener('click', e => { if (e.target === $('help')) $('help').close(); });   // tap outside
 $('dlgNo').addEventListener('click', () => $('dlg').close());
 $('out').addEventListener('click', async () => { await M.signOut(); toast('ออกจากระบบแล้ว'); });
 

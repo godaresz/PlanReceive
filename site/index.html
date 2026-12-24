@@ -23,6 +23,7 @@
         <p>รายการที่ Due Date ในระบบผิดปี</p>
       </div>
       <div class="updated" id="updated"></div>
+      <button type="button" id="helpBtn" class="help-btn">วิธีใช้</button>
     </div>
   </header>
 
@@ -40,6 +41,37 @@
     <div id="list"></div>
     <button type="button" id="out" class="out" hidden>ออกจากระบบทีมรับ</button>
   </main>
+  <dialog id="help" class="help" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">วิธีใช้</h2>
+    <div class="help-in" tabindex="0">
+      <p>หน้านี้รวมงานที่ Due Date ในระบบผิดปี ต้องรับแบบ Manual Receive</p>
+      <h3>หางาน</h3>
+      <ul>
+        <li>รถเรียงตามเวลาเข้า คันที่ใกล้เข้าอยู่บนสุด แตะที่รถเพื่อดูรายการ</li>
+        <li>ค้นหาได้ด้วย Order, Part, Supplier หรือทะเบียนรถ พิมพ์แค่บางส่วนก็ได้</li>
+        <li>แตะเลข Order หรือ Part เพื่อคัดลอกไปวางในระบบ</li>
+      </ul>
+      <h3>รับของ</h3>
+      <ol>
+        <li>Manual Receive ในระบบ ดู Due ที่ถูกได้ที่ตัวเลขสีเขียว</li>
+        <li>กลับมาที่หน้านี้ แตะที่รถ แล้วกด <b>รับแล้วทั้ง (Supplier)</b> เพื่อบอกทีม</li>
+        <li>ครั้งแรกใส่รหัสทีมรับ แล้วเครื่องจะจำไว้</li>
+      </ol>
+      <p class="note">ปุ่มบนเว็บไม่ได้รับของในระบบให้</p>
+      <p>กดผิด: ไปแท็บ <b>รับแล้ว</b> แตะที่รถ แล้วกด <b>ยกเลิกรับ</b></p>
+      <h3>ดึง Excel</h3>
+      <p>ติ๊กช่องหน้ารถที่ต้องการ แล้วกด <b>ดึง Excel</b> ถ้าไม่ติ๊ก จะได้ทุกคันที่เห็นบนจอ</p>
+      <h3>ความหมายของป้าย</h3>
+      <dl>
+        <dt><span class="late">ถึงเวลาแล้ว ยังไม่รับ</span></dt><dd>เลยเวลารถเข้าแล้ว ยังมีงานค้าง</dd>
+        <dt><span class="web">ในระบบยังไม่รับ</span></dt><dd>กดรับบนเว็บแล้ว แต่สถานะในระบบยังไม่เปลี่ยน ถ้ารับในระบบแล้ว ป้ายจะหายเองในรอบข้อมูลถัดไป</dd>
+        <dt><span class="rk">Rack</span></dt><dd>Package Code MOV หรือ STP นอกนั้นนับเป็น<span class="nw">กล่อง</span></dd>
+      </dl>
+      <h3>ข้อมูลไม่ตรง</h3>
+      <p>ข้อมูลมาใหม่ทุก 15 นาที ดูเวลาที่ "ข้อมูลเมื่อ" ด้านบน ถ้ามีแถบเตือนว่าข้อมูลไม่อัปเดต ให้ตรวจว่า Excel ที่ดาวน์โหลดยังเปิดอยู่ และเช็กในระบบก่อนรับ</p>
+    </div>
+    <div class="btns"><button type="button" id="helpClose">ปิด</button></div>
+  </dialog>
   <dialog id="dlg" aria-labelledby="dlgTitle">
     <form id="dlgForm">
       <h2 id="dlgTitle"></h2>
