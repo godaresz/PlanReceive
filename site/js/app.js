@@ -43,8 +43,15 @@ function dueHtml(j) {
 function rightHtml(g) {
   if (!g.rights.length) return '';
   const more = g.rights.length > 2 ? ` และอีก ${g.rights.length - 2} เวลา` : '';
-  return `<span class="right">Due ที่ถูก <b>${g.rights.slice(0, 2).map(stamp).join(', ')}</b>${more}</span>`;
+  return `<span class="right"><span>Due ที่ถูก</span> ${g.rights.slice(0, 2).map(x => `<b>${rolled(x, g.jobs.find(j => j.right === x).due)}</b>`).join(' ')}${more}</span>`;
 }
+// The last digit of the year rolls from the system's wrong one to the right one
+function rolled(right, due) {
+  const old = String(new Date(due).getUTCFullYear()).slice(-1), date = L.fmtDate(right);
+  return `${date.slice(0, -1)}<i class="yr" data-old="${old}"><u>${date.slice(-1)}</u></i> ${L.fmtTime(right)}`;
+}
+const whClass = wh => ({ WH1: 'w1', WH4: 'w4' }[wh] || 'w0');
+const etaHtml = at => (at === null ? '' : `<span class="eta" data-at="${at}"></span>`);   // text is filled by tick()
 
 function rowHtml(j, g) {
   return `<tr class="job"><td>${copyBtn(j.order)}</td><td class="part">${copyBtn(j.part)}</td><td class="name">${mark(j.partName)}</td>
@@ -76,9 +83,10 @@ function truckHtml(g, isOpen) {
   return `<details class="truck" data-key="${esc(g.key)}" ${isOpen ? 'open' : ''}>
     <summary>
       <button type="button" class="pick" role="checkbox" aria-checked="${state.picked.has(g.key)}" aria-label="เลือกรถ ${esc(g.wh)} ${esc(g.suppliers.join(', '))} เพื่อดึง Excel"></button>
-      <span class="when">${g.arrival === null ? '--:--' : L.fmtTime(g.arrival)}</span>
-      <span class="who"><strong><span class="wh">${esc(g.wh)}</span>${g.suppliers.map(mark).join(', ')}${g.docks.length ? ` <span class="dk">Dock ${g.docks.map(mark).join(', ')}</span>` : ''}</strong>
-        <span>${truck.map(mark).join(' · ')}</span>${rightHtml(g)} ${g.late ? '<span class="late">ถึงเวลาแล้ว ยังไม่รับ</span>' : ''}${state.done && g.jobs.some(j => j.web) ? '<span class="web">ในระบบยังไม่รับ</span>' : ''}</span>
+      <span class="when ${whClass(g.wh)}"><b>${g.arrival === null ? '--:--' : L.fmtTime(g.arrival)}</b> <span class="wh">${esc(g.wh)}</span></span>
+      <span class="who"><strong>${g.suppliers.map(mark).join(', ')}${g.docks.length ? ` <span class="dk">Dock ${g.docks.map(mark).join(', ')}</span>` : ''}</strong>
+        <span>${truck.map(mark).join(' · ')}</span><br>${state.done ? '' : etaHtml(g.arrival)} ${g.late ? '<span class="late">ถึงเวลาแล้ว ยังไม่รับ</span>' : ''}${state.done && g.jobs.some(j => j.web) ? '<span class="web">ในระบบยังไม่รับ</span>' : ''}</span>
+      ${rightHtml(g)}
       <span class="counts"><span class="count"><b>${g.jobs.length}</b>รายการ</span>${g.racks ? `<span class="count rack"><b>${g.racks}</b>Rack</span>` : ''}${g.boxes || !g.racks ? `<span class="count"><b>${g.boxes}</b>กล่อง</span>` : ''}</span><i class="chev"></i>
     </summary>
     <div class="body">${g.sameDue ? `<p class="due">${dueHtml(g.jobs[0])}</p>` : ''}${actHtml(g)}
@@ -109,7 +117,50 @@ function renderAlert(ageMin) {
   a.hidden = !text; a.textContent = text; a.classList.toggle('bad', bad);
 }
 
-let lastHtml = '';
+// ---- the queue of trucks still to receive, first in line at the dock ----
+function truckSvg(g) {
+  const name = g.suppliers[0] + (g.suppliers.length > 1 ? ` +${g.suppliers.length - 1}` : '');
+  const semi = /SEMI|40/i.test(g.truckType), box = Math.max(semi ? 112 : 70, name.length * 12 + 18), w = box + 36;
+  const wheel = x => `<circle cx="${x}" cy="43" r="6.5" class="tyre"/><circle cx="${x}" cy="43" r="2.5" class="hub"/>`;
+  return `<svg width="${w}" height="52" viewBox="0 0 ${w} 52" aria-hidden="true"><path class="cab" d="M2 42V26l8-14h19v30z"/><path class="glass" d="M8 25l5-9h9v9z"/>
+    <rect class="chassis" x="26" y="37" width="${box + 8}" height="5"/><rect class="van" x="33" y="3" width="${box}" height="35" rx="2"/>
+    <text x="${33 + box / 2}" y="27" text-anchor="middle">${esc(name)}</text>${wheel(14)}${wheel(w - 14)}${semi ? wheel(w - 30) : ''}</svg>`;
+}
+let lastLane = '';
+function renderLane(jobs, now) {
+  const queue = L.groupTrucks(L.filterJobs(jobs, { wh: state.wh }, now), now);
+  const next = queue.find(g => g.arrival > now), late = queue.filter(g => g.late).length;
+  $('lane').hidden = !queue.length;
+  const html = `<p class="next">${late ? `<span class="due-now">ถึงเวลาแล้ว ยังไม่รับ <b>${late}</b> คัน</span>` : ''}${next ? `<span>คันต่อไป <b>${esc(next.suppliers.join(', '))}</b> ${etaHtml(next.arrival)}</span>` : ''}</p>
+    <div class="road"><ol>${queue.map((g, i) => `<li style="--i:${Math.min(i, 9)}"><button type="button" class="${whClass(g.wh)}${g.late ? ' is-late' : ''}" data-go="${esc(g.key)}" title="ดูรายการของรถคันนี้">${truckSvg(g)}<span class="sr">${esc(g.suppliers.join(', '))}</span>
+      <span><b>${g.arrival === null ? '--:--' : L.fmtTime(g.arrival)}</b> ${esc(g.wh)}${g.arrival !== null && Math.floor(g.arrival / L.DAY) !== Math.floor(now / L.DAY) ? ` · ${L.fmtDate(g.arrival).slice(0, 5)}` : ''}</span></button></li>`).join('')}</ol></div>`;
+  if (html === lastLane) return;
+  const x = $('lane').querySelector('.road')?.scrollLeft || 0;
+  $('lane').innerHTML = html; lastLane = html;
+  $('lane').querySelector('.road').scrollLeft = x;
+}
+$('lane').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  const key = b.dataset.go;
+  state.done = false; state.q = $('q').value = ''; state.open.set(key, true); render();
+  const card = [...document.querySelectorAll('.truck')].find(t => t.dataset.key === key); if (!card) return;
+  card.open = true; card.classList.add('just', 'found'); setTimeout(() => card.classList.remove('found'), 1600);
+  card.style.scrollMarginTop = `${document.querySelector('.tools').offsetHeight + 8}px`;   // below the sticky search bar
+  card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  card.querySelector('summary').focus({ preventScroll: true });
+});
+// Countdowns live outside the list's HTML, so they move without redrawing it
+function tick() {
+  const now = L.thaiNow();
+  document.querySelectorAll('.eta').forEach(e => {
+    const t = L.countdown(+e.dataset.at, now);
+    if (e.textContent !== t) e.textContent = t;
+    e.classList.toggle('soon', +e.dataset.at - now < 3600000);
+  });
+}
+setInterval(tick, 5000);
+
+let lastHtml = '', introDone = false;
 function render() {
   const now = L.thaiNow();
   const at = state.data?.at ? Date.parse(state.data.at) : null;
@@ -129,11 +180,16 @@ function render() {
   let html = '', day = null;
   groups.forEach(g => {
     const label = L.dayLabel(g.arrival, now);
-    if (label !== day) { html += `<h2 class="day ${label.startsWith('วันนี้') ? 'today' : ''}">รถเข้า ${label}</h2>`.replace('รถเข้า ยังไม่', 'ยังไม่'); day = label; }
+    if (label !== day) { html += `<h2 class="day ${label.startsWith('วันนี้') ? 'today' : ''}">รถเข้า ${label}<span>${groups.filter(x => L.dayLabel(x.arrival, now) === label).length} คัน</span></h2>`.replace('รถเข้า ยังไม่', 'ยังไม่'); day = label; }
     html += truckHtml(g, state.q.trim() ? true : state.open.get(g.key) ?? groups.length === 1);
   });
   if (!groups.length) html = emptyHtml(jobs);
   if (html !== lastHtml) { $('list').innerHTML = html; lastHtml = html; }
+  renderLane(jobs, now); tick();
+  if (state.rows && !introDone) {                 // the trucks drive in and the years roll once, on opening the page
+    introDone = true; document.body.classList.add('intro');
+    setTimeout(() => document.body.classList.remove('intro'), 2600);
+  }
 }
 
 function emptyHtml(jobs) {
@@ -148,6 +204,12 @@ function toast(text) {
   $('toast').textContent = text;
   $('toast').classList.add('on');
   clearTimeout(window.toastTimer); window.toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2000);
+}
+
+function stampReceived(sup) {
+  $('stamp').innerHTML = `<div><b>รับแล้ว</b><span>${esc(sup)} · ${L.fmtTime(L.thaiNow())}</span></div>`;
+  $('stamp').hidden = false;
+  clearTimeout(window.stampTimer); window.stampTimer = setTimeout(() => { $('stamp').hidden = true; }, 1300);
 }
 
 // Ticked trucks that are on screen; nothing ticked = everything on screen
@@ -201,6 +263,7 @@ $('dlgForm').addEventListener('submit', async e => {
     await (now.undo ? M.undo(now.items, { by, name }) : M.receive(now.items, { by, name }, fresh ? new Set(state.jobs.filter(j => !j.done || j.web).map(L.itemKey)) : null));
     try { localStorage.setItem('mr_emp', by); localStorage.setItem('mr_name', name); } catch { /* storage blocked */ }
     $('dlg').close();
+    if (!now.undo) stampReceived(now.sup);
     toast(now.undo ? `ยกเลิกรับ ${now.sup} แล้ว` : `รับ ${now.sup} แล้ว ${now.items.length} รายการ`);
   } catch (err) { $('dlgErr').textContent = why(err); }
   $('dlgOk').disabled = false;
@@ -231,6 +294,7 @@ $('list').addEventListener('click', async e => {
   const act = e.target.closest('[data-sup]');
   if (act) { ask(act.closest('.truck').dataset.key, act.dataset.sup); return; }
   const sum = e.target.closest('summary');
+  if (sum) sum.parentElement.classList.add('just');
   if (sum && !state.q.trim()) state.open.set(sum.parentElement.dataset.key, !sum.parentElement.open);
   const b = e.target.closest('[data-copy]'); if (!b) return;
   let ok = true;

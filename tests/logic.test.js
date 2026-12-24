@@ -94,6 +94,11 @@ test('right dues of a truck: once each, in order, unreadable left out', () => {
 test('open devices: tabs of one device count once', () => {
   assert.deepEqual(L.countDevices([{ d: 'a', m: true }, { d: 'a', m: true }, { d: 'b', m: false }]), { all: 2, phones: 1, pcs: 1 });
 });
+test('countdown to a truck', () => {
+  const at = m => L.countdown(now + m * 60000, now);
+  assert.deepEqual([at(32), at(60), at(125), at(1440), at(2700), at(0), at(-12), at(-90)],
+    ['อีก 32 นาที', 'อีก 1 ชม.', 'อีก 2 ชม. 5 นาที', 'อีก 1 วัน', 'อีก 1 วัน 21 ชม.', 'ถึงเวลาแล้ว', 'เลย 12 นาที', 'เลย 1 ชม. 30 นาที']);
+});
 test('day labels', () => {
   assert.equal(L.dayLabel(L.parseDate('20261224', '2100'), now), 'วันนี้ 24 ธ.ค. 2026');
   assert.equal(L.dayLabel(L.parseDate('20261225'), now), 'พรุ่งนี้ 25 ธ.ค. 2026');

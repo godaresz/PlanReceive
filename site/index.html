@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>งานที่ต้อง Manual Receive | LDC-SR</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0F172A">
+  <meta name="theme-color" content="#121A3A">
   <link rel="icon" type="image/png" href="icons/favicon.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=__BUILD_ID__">
 </head>
 <body data-build="__BUILD_ID__">
@@ -25,6 +25,7 @@
       <div class="status"><div class="updated" id="updated"></div><div class="online" id="online" hidden></div></div>
       <button type="button" id="helpBtn" class="help-btn">วิธีใช้</button>
     </div>
+    <section class="wrap lane" id="lane" aria-label="คิวรถที่ยังไม่รับ" hidden></section>
   </header>
 
   <main class="wrap">
@@ -40,32 +41,34 @@
     </div>
     <div id="list"></div>
   </main>
+  <div id="stamp" class="stamp" aria-hidden="true" hidden></div>
   <dialog id="help" class="help" aria-labelledby="helpTitle">
     <h2 id="helpTitle">วิธีใช้</h2>
     <div class="help-in" tabindex="0">
       <p>หน้านี้รวมงานที่ Due Date ในระบบผิดปี ต้องรับแบบ Manual Receive<br><b class="wrap-ok">Part Tag และ DN พิมพ์วันถูกแล้ว ผิดเฉพาะในระบบ</b><br>ในรูป กรอบสีแดงคือจุดที่ต้องกด ข้อมูลในรูปเป็นตัวอย่าง</p>
       <h3>หางาน</h3>
       <ul>
+        <li>แถวรถด้านบนคือคิวที่ยังไม่รับ คันใกล้เข้าอยู่ซ้ายสุด แตะรถเพื่อไปที่รายการ</li>
         <li>รถเรียงตามเวลาเข้า คันที่ใกล้เข้าอยู่บนสุด แตะที่รถเพื่อดูรายการ</li>
         <li>ค้นหาได้ด้วย Order, Part, Supplier, Dock หรือทะเบียนรถ พิมพ์แค่บางส่วนก็ได้</li>
         <li>แตะเลข Order หรือ Part เพื่อคัดลอกไปวางในระบบ</li>
       </ul>
-      <img src="help/find.png?v=__BUILD_ID__" width="390" height="401" loading="lazy" alt="ช่องค้นหาอยู่บนสุด แตะการ์ดรถเพื่อดูรายการ">
+      <img src="help/find.png?v=__BUILD_ID__" width="390" height="442" loading="lazy" alt="ช่องค้นหาอยู่บนสุด แตะการ์ดรถเพื่อดูรายการ">
       <h3>รับของ</h3>
       <ol>
         <li>เทียบ <b>Due ที่ถูก</b> (ตัวเลขสีเขียว) กับ Part Tag หรือ DN ต้องตรงกัน ถ้าไม่ตรง ให้ยึดตาม Part Tag / DN</li>
         <li>Manual Receive ในระบบ</li>
         <li>กลับมาที่หน้านี้ แตะที่รถ แล้วกด <b>รับแล้วทั้ง (Supplier)</b> เพื่อบอกทีม
-        <img src="help/receive.png?v=__BUILD_ID__" width="390" height="318" loading="lazy" alt="ปุ่มสีน้ำเงิน รับแล้วทั้ง Supplier อยู่ใต้ Due ที่ถูก"></li>
+        <img src="help/receive.png?v=__BUILD_ID__" width="390" height="355" loading="lazy" alt="ปุ่มสีน้ำเงิน รับแล้วทั้ง Supplier อยู่ใต้ Due ที่ถูก"></li>
         <li>ใส่รหัสพนักงาน และชื่อ นามสกุลผู้รับงาน เครื่องจะจำไว้ให้ ถ้าใช้เครื่องร่วมกัน ดูให้เป็นชื่อของตัวเองก่อนกด
         <img src="help/name.png?v=__BUILD_ID__" width="352" height="528" loading="lazy" alt="หน้าต่างใส่รหัสพนักงานและชื่อ นามสกุล แล้วกดรับแล้ว"></li>
       </ol>
       <p class="note">ปุ่มบนเว็บไม่ได้รับของในระบบให้</p>
       <p>กดผิด: ไปแท็บ <b>รับแล้ว</b> แตะที่รถ แล้วกด <b>ยกเลิกรับ</b></p>
-      <img src="help/undo.png?v=__BUILD_ID__" width="390" height="532" loading="lazy" alt="แท็บรับแล้ว แสดงชื่อผู้รับ และปุ่มยกเลิกรับ">
+      <img src="help/undo.png?v=__BUILD_ID__" width="390" height="573" loading="lazy" alt="แท็บรับแล้ว แสดงชื่อผู้รับ และปุ่มยกเลิกรับ">
       <h3>ดึง Excel</h3>
       <p>ติ๊กช่องหน้ารถที่ต้องการ แล้วกด <b>ดึง Excel</b> ถ้าไม่ติ๊ก จะได้ทุกคันที่เห็นบนจอ</p>
-      <img src="help/excel.png?v=__BUILD_ID__" width="390" height="291" loading="lazy" alt="ช่องติ๊กหน้ารถ และปุ่มดึง Excel สีเขียว">
+      <img src="help/excel.png?v=__BUILD_ID__" width="390" height="332" loading="lazy" alt="ช่องติ๊กหน้ารถ และปุ่มดึง Excel สีเขียว">
       <h3>ความหมายของป้าย</h3>
       <dl>
         <dt><span class="late">ถึงเวลาแล้ว ยังไม่รับ</span></dt><dd>เลยเวลารถเข้าแล้ว ยังมีงานค้าง</dd>

@@ -137,6 +137,14 @@ export function countDevices(list) {
   return { all: seen.size, phones, pcs: seen.size - phones };
 }
 
+// "อีก 32 นาที" before the truck arrives, "เลย 12 นาที" after
+export function countdown(at, now) {
+  const min = Math.ceil((at - now) / 60000), n = Math.abs(min), h = Math.floor(n / 60);
+  if (!min) return 'ถึงเวลาแล้ว';
+  const len = n < 60 ? `${n} นาที` : h < 24 ? `${h} ชม.${n % 60 ? ` ${n % 60} นาที` : ''}` : `${Math.floor(h / 24)} วัน${h % 24 ? ` ${h % 24} ชม.` : ''}`;
+  return `${min > 0 ? 'อีก' : 'เลย'} ${len}`;
+}
+
 const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const two = n => String(n).padStart(2, '0');
 export const fmtTime = ms => { const d = new Date(ms); return `${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`; };
