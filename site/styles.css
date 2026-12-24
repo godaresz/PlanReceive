@@ -22,6 +22,9 @@ summary, button { -webkit-tap-highlight-color: transparent; }
 h1 { font-size: 20px; line-height: 1.4; margin: 0; }
 .title p { margin: 0; font-size: 14px; color: #CBD5E1; }
 .updated { font-size: 14px; color: #E2E8F0; }
+.online { font-size: 14px; color: #E2E8F0; white-space: nowrap; }
+.online i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #34D399; margin-right: 6px; }
+.online b { font: 600 16px var(--mono); color: #fff; }
 .updated b { font: 600 16px var(--mono); color: #fff; }
 
 .alert { margin-top: 16px; padding: 10px 14px; border-radius: 10px; font-weight: 500; background: var(--amber-t); color: var(--amber); border: 1px solid #FCD34D; }
@@ -128,7 +131,8 @@ mark { background: #FDE68A; color: inherit; border-radius: 2px; }
   .search { flex-basis: 100%; }
   .seg { flex: 1 1 auto; }
   .seg button { flex: 1; min-height: 40px; min-width: 44px; padding: 0 8px; }
-  .updated { flex: 1 1 0; }
+  .status { flex: 1 1 180px; min-width: 0; }
+  .online { white-space: normal; }
   .truck > summary { grid-template-columns: 24px 1fr auto 16px; gap: 4px 10px; }
   .counts { gap: 8px; }
   .when { grid-column: 2; }

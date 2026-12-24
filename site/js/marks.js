@@ -5,6 +5,7 @@ const CONFIG = {                                  // not a secret: firestore.rul
   apiKey: 'AIzaSyCcVNSLW4JyxXATxmypgqhs4pTAINNomnM',
   authDomain: 'plandelivery-6ef10.firebaseapp.com',
   projectId: 'plandelivery-6ef10',
+  databaseURL: 'https://plandelivery-6ef10-default-rtdb.asia-southeast1.firebasedatabase.app',
   appId: '1:1054319777832:web:3d0a8d68c938dfa360fd1d',
 };
 export const CODE = /^[A-Z0-9]{4,10}$/;           // employee code, same check as in firestore.rules
@@ -12,7 +13,7 @@ const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const KEEP_MS = 8 * 86400000;                     // marks of items that left the system are removed after this
 const MAX_CLEAN = 4;                              // the rules allow 6 changed marks per save
 
-let fs, db, ref, cb, ready = null;
+let fb, fs, db, ref, cb, ready = null;
 const demo = { on: false, m: {} };
 
 const plain = m => Object.fromEntries(Object.entries(m || {}).map(([id, x]) => [id, { at: x.at?.toMillis?.() ?? x.at ?? Date.now(), by: x.by || '', name: x.name || '', items: x.items || [] }]));
@@ -28,7 +29,7 @@ async function connect(delay) {
   try {
     ready ??= (async () => {
       const [app, f] = await Promise.all(['app', 'firestore'].map(n => import(`${SDK}firebase-${n}.js`)));
-      const fb = app.initializeApp(CONFIG);
+      fb = app.initializeApp(CONFIG);
       fs = f; db = fs.getFirestore(fb); ref = fs.doc(db, 'manualreceive', 'marks');
     })();
     await ready;
@@ -73,3 +74,23 @@ export const undo = (items, who) => change(who, m => {
   }
   return m;
 });
+
+// ---- how many devices have the page open (Realtime Database, path mrOnline; PlanDelivery uses "online") ----
+// Each open page keeps { d: random device id, m: phone, t } and the server removes it when the page closes. No names.
+// onList(null) = unknown (no connection, or the rules are not published): the page hides the number.
+export async function presence(me, onList) {
+  if (demo.on) { onList([me]); return; }
+  for (let wait = 15000; ; wait = Math.min(300000, wait * 2)) {
+    try { if (!ready) throw new Error('offline'); await ready; break; } catch { await new Promise(r => setTimeout(r, wait)); }
+  }
+  const rd = await import(`${SDK}firebase-database.js`);
+  const base = rd.getDatabase(fb), mine = rd.push(rd.ref(base, 'mrOnline'));
+  let up = false, list = null;
+  const out = () => onList(up ? list : null);
+  rd.onValue(rd.ref(base, '.info/connected'), async snap => {
+    up = snap.val() === true; out();
+    if (!up) return;
+    try { await rd.onDisconnect(mine).remove(); await rd.set(mine, { ...me, t: rd.serverTimestamp() }); } catch { /* rules not published */ }
+  });
+  rd.onValue(rd.ref(base, 'mrOnline'), snap => { list = Object.values(snap.val() || {}); out(); }, () => { list = null; out(); });
+}

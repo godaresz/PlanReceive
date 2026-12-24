@@ -91,6 +91,9 @@ test('right dues of a truck: once each, in order, unreadable left out', () => {
   const [g] = L.groupTrucks(jobs({ o: 'A', dt: '15:00' }, { o: 'B' }, { o: 'C' }, { o: 'D', dd: 'xx' }), now);
   assert.deepEqual(g.rights.map(x => `${L.fmtDate(x)} ${L.fmtTime(x)}`), ['27/12/2026 13:00', '27/12/2026 15:00']);
 });
+test('open devices: tabs of one device count once', () => {
+  assert.deepEqual(L.countDevices([{ d: 'a', m: true }, { d: 'a', m: true }, { d: 'b', m: false }]), { all: 2, phones: 1, pcs: 1 });
+});
 test('day labels', () => {
   assert.equal(L.dayLabel(L.parseDate('20261224', '2100'), now), 'วันนี้ 24 ธ.ค. 2026');
   assert.equal(L.dayLabel(L.parseDate('20261225'), now), 'พรุ่งนี้ 25 ธ.ค. 2026');

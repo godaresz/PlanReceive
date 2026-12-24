@@ -248,5 +248,17 @@ M.start({
     if (ok) { if (!state.marksOk) { state.marksOk = true; render(); } } else offTimer = setTimeout(() => { state.marksOk = false; render(); }, 8000);
   },
 }, DEMO);
+// ---- how many devices have this page open ----
+function deviceId() {
+  const make = () => Math.random().toString(36).slice(2, 14).padEnd(8, '0');
+  try { const id = localStorage.getItem('mr_dev') || make(); localStorage.setItem('mr_dev', id); return id; } catch { return make(); }
+}
+const phone = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+M.presence({ d: deviceId(), m: phone }, list => {
+  $('online').hidden = !list?.length;
+  if (!list?.length) return;
+  const n = L.countDevices(list);
+  $('online').innerHTML = `<i></i>เปิดอยู่ <b>${n.all}</b> เครื่อง <span>(${[n.phones && `มือถือ ${n.phones}`, n.pcs && `คอม ${n.pcs}`].filter(Boolean).join(' · ')})</span>`;
+}).catch(() => { $('online').hidden = true; });
 setInterval(load, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });

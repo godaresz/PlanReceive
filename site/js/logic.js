@@ -131,6 +131,12 @@ export function groupTrucks(jobs, now, newestFirst = false) {
   return groups.sort((a, b) => (newestFirst ? cmp(at(b), at(a)) : cmp(at(a), at(b))) || cmp(a.wh, b.wh) || cmp(a.key, b.key));
 }
 
+// Several tabs of one device count once
+export function countDevices(list) {
+  const seen = new Map(list.map(x => [x.d, !!x.m])), phones = [...seen.values()].filter(Boolean).length;
+  return { all: seen.size, phones, pcs: seen.size - phones };
+}
+
 const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const two = n => String(n).padStart(2, '0');
 export const fmtTime = ms => { const d = new Date(ms); return `${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`; };

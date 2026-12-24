@@ -40,6 +40,24 @@ Firestore > Rules: ใส่ส่วนนี้ก่อน `match /{document=
     }
 ```
 
+## จำนวนเครื่องที่เปิดเว็บอยู่
+ใช้ Realtime Database ของ Firebase เดียวกัน ที่ `mrOnline` (PlanDelivery ใช้ `online`) ไม่เก็บชื่อ ถ้ายังไม่วาง rules ตัวเลขจะไม่แสดง
+
+Realtime Database > Rules: เพิ่มส่วนนี้ก่อน `"onlineU"` แล้ว Publish (อย่าลบของ PlanDelivery)
+```text
+    "mrOnline": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "!newData.exists() || newData.hasChildren(['d', 'm', 't'])",
+        "d": { ".validate": "newData.isString() && newData.val().length <= 16" },
+        "m": { ".validate": "newData.isBoolean()" },
+        "t": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+```
+
 ## สำหรับแก้เว็บ
 - `site/js/logic.js` กฎคัดงาน · `site/js/marks.js` ปุ่มรับแล้ว (Firestore) · `site/js/app.js` หน้าจอ · ทดสอบด้วย `npm test`
 - รูปในหน้า "วิธีใช้" อยู่ใน `site/help/` เปลี่ยนปุ่มแล้วให้ถ่ายใหม่ด้วย `tools/help-shots.cjs`
