@@ -82,6 +82,11 @@ test('web marks: whole supplier done, new items stay pending, system status wins
   const old = L.applyMarks(build({ o: 'A1', ad: '20261201' }), marks);
   assert.equal(L.filterJobs(old, { done: true }, now).length, 1, 'never hidden while the system has not received it');
 });
+test('docks of a truck are listed once and can be searched', () => {
+  const j = L.buildJobs(L.parseCsv([H + ',Dock', line({ o: 'A' }) + 'S2', line({ o: 'B' }) + 'SI', line({ o: 'C' }) + 'SI', line({ o: 'D' })].join('\n')), now);
+  assert.deepEqual(L.groupTrucks(j, now)[0].docks, ['S2', 'SI']);
+  assert.deepEqual(L.filterJobs(j, { q: 'dock s2' }, now).map(x => x.order), ['A']);
+});
 test('day labels', () => {
   assert.equal(L.dayLabel(L.parseDate('20261224', '2100'), now), 'วันนี้ 24 ธ.ค. 2026');
   assert.equal(L.dayLabel(L.parseDate('20261225'), now), 'พรุ่งนี้ 25 ธ.ค. 2026');

@@ -71,7 +71,7 @@ function truckHtml(g, isOpen) {
     <summary>
       <button type="button" class="pick" role="checkbox" aria-checked="${state.picked.has(g.key)}" aria-label="เลือกรถ ${esc(g.wh)} ${esc(g.suppliers.join(', '))} เพื่อดึง Excel"></button>
       <span class="when">${g.arrival === null ? '--:--' : L.fmtTime(g.arrival)}</span>
-      <span class="who"><strong><span class="wh">${esc(g.wh)}</span>${g.suppliers.map(mark).join(', ')}</strong>
+      <span class="who"><strong><span class="wh">${esc(g.wh)}</span>${g.suppliers.map(mark).join(', ')}${g.docks.length ? ` <span class="dk">Dock ${g.docks.map(mark).join(', ')}</span>` : ''}</strong>
         <span>${truck.map(mark).join(' · ')}</span> ${g.late ? '<span class="late">ถึงเวลาแล้ว ยังไม่รับ</span>' : ''}${state.done && g.jobs.some(j => j.web) ? '<span class="web">ในระบบยังไม่รับ</span>' : ''}</span>
       <span class="counts"><span class="count"><b>${g.jobs.length}</b>รายการ</span>${g.racks ? `<span class="count rack"><b>${g.racks}</b>Rack</span>` : ''}${g.boxes || !g.racks ? `<span class="count"><b>${g.boxes}</b>กล่อง</span>` : ''}</span><i class="chev"></i>
     </summary>
@@ -175,7 +175,7 @@ function ask(key, sup) {
   job = { items: items.map(L.itemKey), undo: state.done, sup };
   const amount = [`${items.length} รายการ`, g.racks && `${g.racks} Rack`, g.boxes && `${g.boxes} กล่อง`].filter(Boolean).join(' · ');
   $('dlgTitle').textContent = job.undo ? `ยกเลิกรับ ${sup}?` : `รับแล้วทั้ง ${sup}?`;
-  $('dlgText').innerHTML = `<b>${amount}</b><br>${esc(g.wh)} รถเข้า ${g.arrival === null ? 'ยังไม่ระบุเวลา' : stamp(g.arrival)}${g.truckNo ? ` คันที่ ${esc(g.truckNo)}` : ''}`
+  $('dlgText').innerHTML = `<b>${amount}</b><br>${esc(g.wh)} รถเข้า ${g.arrival === null ? 'ยังไม่ระบุเวลา' : stamp(g.arrival)}${g.truckNo ? ` คันที่ ${esc(g.truckNo)}` : ''}${g.docks.length ? `<br>Dock <b>${esc(g.docks.join(', '))}</b>` : ''}`
     + (!job.undo && g.arrival > L.thaiNow() ? '<span class="warn">รถคันนี้ยังไม่ถึงเวลาเข้า</span>' : '');
   $('dlgNote').textContent = job.undo ? 'รายการจะกลับไปแท็บ "ค้าง"' : 'ปุ่มนี้แค่บอกทีม ยังต้อง Manual Receive ในระบบด้วย';
   $('dlgOk').textContent = job.undo ? 'ยกเลิกรับ' : 'รับแล้ว';

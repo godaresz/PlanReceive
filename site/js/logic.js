@@ -104,7 +104,7 @@ export function filterJobs(jobs, { done = false, wh = '', q = '' }, now) {
   return jobs.filter(j => j.done === done
     && (!done || j.web || j.arrival === null || j.arrival > now - DONE_KEEP_DAYS * DAY)
     && (!wh || j.wh === wh)
-    && words.every(w => `${j.order} ${j.part} ${j.partName} ${j.supplier} ${j.supplierName} ${j.plate} ${j.carrier}`.toLowerCase().includes(w)));
+    && words.every(w => `${j.order} ${j.part} ${j.partName} ${j.supplier} ${j.supplierName} ${j.plate} ${j.carrier} dock ${j.dock}`.toLowerCase().includes(w)));
 }
 
 // One group per truck; next to arrive first, trucks without an arrival last
@@ -120,6 +120,7 @@ export function groupTrucks(jobs, now, newestFirst = false) {
   for (const g of groups) {
     g.jobs.sort((a, b) => cmp(a.supplier, b.supplier) || cmp(a.part, b.part) || cmp(a.order, b.order));
     g.suppliers = [...new Set(g.jobs.map(j => j.supplier))];
+    g.docks = [...new Set(g.jobs.map(j => j.dock).filter(Boolean))].sort();
     g.boxes = g.jobs.reduce((n, j) => n + (j.rack ? 0 : j.box), 0);
     g.racks = g.jobs.reduce((n, j) => n + (j.rack ? j.box : 0), 0);
     g.late = g.arrival !== null && g.arrival <= now && g.jobs.some(j => !j.done);
