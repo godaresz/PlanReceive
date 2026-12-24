@@ -1,8 +1,8 @@
 ﻿# ส่ง ReceivingPlan_latest.csv ขึ้นเว็บ Manual Receive (GitHub)
-# มาโคร Excel เรียกไฟล์นี้เองหลังดาวน์โหลดทุกรอบ วางไว้โฟลเดอร์เดียวกับไฟล์ CSV
+# มาโคร Excel เรียกไฟล์นี้เองหลังดาวน์โหลดทุกรอบ
 # ครั้งแรก: ดับเบิลคลิก setup-token.bat   ทดสอบ: ดับเบิลคลิก publish-now.bat
 param(
-    [string]$Csv = (Join-Path $PSScriptRoot 'ReceivingPlan_latest.csv'),
+    [string]$Csv = '',
     [string]$Api = 'https://api.github.com/repos/godaresz/PlanReceive',
     [string]$Branch = 'main',
     [switch]$SetToken
@@ -15,6 +15,12 @@ try { [Net.WebRequest]::DefaultWebProxy.Credentials = [Net.CredentialCache]::Def
 $Inv = [Globalization.CultureInfo]::InvariantCulture      # ปี ค.ศ. เสมอ แม้ Windows ตั้งเป็น พ.ศ.
 $LogFile = Join-Path $PSScriptRoot 'publish.log'
 $TokenFile = Join-Path $PSScriptRoot 'token.dat'
+if (-not $Csv) {                                          # ไม่ได้ระบุ: ข้างสคริปต์นี้ก่อน แล้วค่อยหาที่มาโครบันทึก
+    $Csv = Join-Path $PSScriptRoot 'ReceivingPlan_latest.csv'
+    if (-not (Test-Path -LiteralPath $Csv)) {
+        $Csv = [IO.Path]::Combine([Environment]::GetFolderPath('Desktop'), 'Auto Data', 'ReceivingPlan', 'ReceivingPlan_latest.csv')
+    }
+}
 
 function Log([string]$msg) {
     $line = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss', $Inv) + '  ' + $msg

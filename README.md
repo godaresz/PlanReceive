@@ -8,16 +8,17 @@
 1. สร้าง token ที่ GitHub: Settings > Developer settings > Fine-grained tokens
    - Repository access: เฉพาะ `PlanReceive`
    - Permissions: Contents = Read and write
-2. วางไฟล์ในโฟลเดอร์ `tools/` ทั้ง 3 ไฟล์ไว้ที่ `Desktop\Auto Data\ReceivingPlan\` (ที่เดียวกับ `ReceivingPlan_latest.csv`)
-3. ดับเบิลคลิก `setup-token.bat` แล้ววาง token
-4. ดับเบิลคลิก `publish-now.bat` ต้องขึ้น `OK ส่งขึ้นเว็บแล้ว`
-5. ใน Excel กด Alt+F11 ลบโมดูล `modReceivingPlan` เดิม แล้ว File > Import File เลือก `modReceivingPlan.bas` ตัวใหม่ และบันทึก
+2. โหลด repo นี้เป็น zip แล้วแตกไว้ที่ Desktop จะได้โฟลเดอร์ `PlanReceive-main` (ห้ามลบหรือเปลี่ยนชื่อ) หรือวาง 3 ไฟล์ใน `tools/` ไว้ข้างไฟล์ Excel ก็ได้
+3. ใน `tools` ดับเบิลคลิก `setup-token.bat` แล้ววาง token
+4. เปิดไฟล์ `ReceivingPlan_AutoDownload.xlsm` ตัวใหม่ กด Enable Content แล้วดูชีต `Log` ต้องขึ้น OK ทั้ง `RecvPlan` และ `Web`
+
+`publish-now.bat` ใช้ส่งไฟล์ CSV ล่าสุดขึ้นเว็บเองโดยไม่รอรอบ
 
 หลังจากนั้นมาโครส่งขึ้นเว็บเองทุกรอบ เว็บเปลี่ยนตามใน 1-3 นาที
 
 ## ถ้าเว็บเตือนว่าข้อมูลไม่อัปเดต
 1. Excel ยังเปิดอยู่ไหม ชีต `Log` มี ERROR ไหม
-2. ดู `publish.log` ข้างไฟล์ CSV ถ้าบอกว่า token หมดอายุ ให้ทำข้อ 1 และ 3 ใหม่
+2. ดูแถว `Web` ในชีต `Log` หรือ `publish.log` ในโฟลเดอร์ `tools` ถ้าบอกว่า token หมดอายุ ให้ทำข้อ 1 และ 3 ใหม่ (ข้อติดตั้ง)
 
 ## สำหรับแก้เว็บ
 - `site/js/logic.js` กฎคัดงาน · `site/js/app.js` หน้าจอ · ทดสอบด้วย `npm test`
