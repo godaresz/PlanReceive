@@ -7,7 +7,7 @@ const out = process.argv[2];
   const page = async () => {
     const p = await b.newPage({ viewport: { width: 390, height: 900 }, deviceScaleFactor: 2 });
     await p.goto('http://127.0.0.1:8198/?demo'); await p.waitForSelector('.truck');
-    await p.addStyleTag({ content: '*,::before{transition:none!important;animation:none!important} .tools{position:static!important} .made-by,.toast{display:none!important} .ring{outline:4px solid #DC2626!important;outline-offset:3px}' });
+    await p.addStyleTag({ content: '*,::before{transition:none!important;animation:none!important} .tools{position:static!important} .made-by,.toast,.stamp{display:none!important} .ring{outline:4px solid #DC2626!important;outline-offset:3px}' });
     await p.evaluate(() => document.fonts.ready);
     return p;
   };

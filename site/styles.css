@@ -96,7 +96,7 @@ h2.day span { font: 500 15px 'IBM Plex Sans Thai', sans-serif; color: var(--ink-
 .who span { color: var(--ink-2); font-size: 14px; }
 .wh { font-weight: 600; font-size: 14px; }
 /* the right due looks like the Part Tag it is compared with */
-.right b { font: 700 18px/1.3 var(--sign); color: var(--green); white-space: nowrap; }
+.right b { display: inline-block; font: 700 18px/1.3 var(--sign); color: var(--green); white-space: nowrap; }
 .truck .right { position: relative; padding: 5px 14px 5px 32px; border: 1.5px solid #6EB89F; border-radius: 6px; background: #F2FBF7; font-size: 14px; line-height: 1.35; color: var(--ink-2); }
 .truck .right::before { content: ''; position: absolute; left: 11px; top: 50%; width: 11px; height: 11px; margin-top: -6px; border: 1.5px solid #6EB89F; border-radius: 50%; background: #fff; }
 .truck .right span, .truck .right b { display: block; }
@@ -187,13 +187,14 @@ mark { background: #FDE68A; color: inherit; border-radius: 2px; }
   .status { flex: 1 1 180px; min-width: 0; }
   .online { white-space: normal; }
   .truck > summary { grid-template-columns: 24px auto 1fr 16px; gap: 6px 10px; }
-  .counts { justify-content: flex-end; }
+  .counts { justify-content: flex-end; gap: 6px; }
+  .count { min-width: 42px; }
+  .when { min-width: 92px; padding: 7px 8px 6px; }
   .truck .right { grid-column: 1 / -1; grid-row: 3; }
   .truck .right > span, .truck .right > b { display: inline-block; margin-right: 8px; }
   h1 { font-size: 21px; }
   .next { margin-bottom: 4px; }
   .lane { padding-top: 8px; }
-  .counts { gap: 8px; }
   .when { grid-column: 2; }
   .pick { grid-row: 1; }
   .xls { flex: 1 1 100%; }
@@ -215,7 +216,7 @@ mark { background: #FDE68A; color: inherit; border-radius: 2px; }
   tr.job td.due-c, tr.job td.stat { grid-column: 1 / -1; font-size: 14px; }
   .copy { min-height: 40px; }
 }
-@media (max-width: 359px) { .count { min-width: 38px; font-size: 13px; } .count b { font-size: 20px; } .counts { gap: 2px; } .when { min-width: 0; padding: 6px 8px; } .when b { font-size: 21px; } .truck > summary { gap: 6px 8px; } }
+@media (max-width: 359px) { .count { min-width: 34px; font-size: 12px; } .count b { font-size: 20px; } .counts { gap: 2px; } .when { min-width: 0; padding: 6px 8px; } .when b { font-size: 20px; } .truck > summary { gap: 6px 8px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before { transition: none !important; animation: none !important; } }
 @media print { .tools, .made-by { display: none; } }
 #emp::placeholder { font-weight: 500; color: #6B7280; text-transform: none; }
