@@ -193,7 +193,7 @@ mark { background: #FDE68A; color: inherit; border-radius: 2px; }
 @media (max-width: 700px) {
   .search { flex-basis: 100%; }
   .seg { flex: 1 1 auto; }
-  .seg button { flex: 1; min-height: 40px; min-width: 44px; padding: 0 8px; }
+  .seg button { flex: 1 1 auto; min-height: 40px; min-width: 44px; padding: 0 6px; font-size: 15px; }
   .status { flex: 1 1 180px; min-width: 0; }
   .online { white-space: normal; }
   .truck > summary { grid-template-columns: 24px auto 1fr 16px; gap: 6px 10px; }
@@ -230,7 +230,7 @@ mark { background: #FDE68A; color: inherit; border-radius: 2px; }
   tr.job td.due-c, tr.job td.stat { grid-column: 1 / -1; font-size: 14px; }
   .copy { min-height: 40px; }
 }
-@media (max-width: 359px) { .count { min-width: 34px; font-size: 12px; } .count b { font-size: 20px; } .counts { gap: 2px; } .when { min-width: 0; padding: 6px 8px; } .when b { font-size: 20px; } .truck > summary { gap: 6px 8px; } }
+@media (max-width: 359px) { .due span, .due-c span { white-space: normal; } .count { min-width: 34px; font-size: 12px; } .count b { font-size: 20px; } .counts { gap: 2px; } .when { min-width: 0; padding: 6px 8px; } .when b { font-size: 20px; } .truck > summary { gap: 6px 8px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before { transition: none !important; animation: none !important; } }
 @media print { .tools, .made-by { display: none; } }
 #emp::placeholder { font-weight: 500; color: #6B7280; text-transform: none; }
