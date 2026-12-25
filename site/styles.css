@@ -200,8 +200,8 @@ mark { background: #FDE68A; color: inherit; border-radius: 2px; }
   .counts { justify-content: flex-end; gap: 6px; }
   .total { padding: 8px 14px 10px; }
   .t-name, .t-got { flex: 1 1 100%; }
-  .t-nums { gap: 0 16px; }
-  .t-nums b { font-size: 24px; }
+  .t-nums { flex: 1 1 100%; justify-content: space-between; gap: 0 8px; font-size: 14px; }
+  .t-nums b { font-size: 22px; }
   .count { min-width: 42px; }
   .when { min-width: 92px; padding: 7px 8px 6px; }
   .truck .right { grid-column: 1 / -1; grid-row: 3; }
