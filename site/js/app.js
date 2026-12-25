@@ -233,19 +233,27 @@ function toExport() {
 function renderXls() {
   const { groups, picked } = toExport();
   $('xls').disabled = !groups.length;
-  $('xls').textContent = picked ? `ดึง Excel ${picked} คัน` : 'ดึง Excel ทั้งหมด';
+  $('xls').textContent = picked ? `ดึง Excel ${picked} คัน` : `ดึง Excel ที่${state.done ? 'รับแล้ว' : 'ค้าง'}`;
+  $('xlsAll').disabled = !everyStatus().length;
 }
-$('xls').addEventListener('click', () => {
-  const { groups } = toExport(), jobs = groups.flatMap(g => g.jobs);
+// Pending and received together, by truck; follows the warehouse and the search, not the tab or the ticks
+function everyStatus() {
+  const now = L.thaiNow(), get = done => L.filterJobs(state.jobs, { done, wh: state.wh, q: state.q }, now);
+  return L.groupTrucks([...get(false), ...get(true)], now);
+}
+$('xls').addEventListener('click', () => saveXlsx(toExport().groups, state.done ? 'รับแล้ว' : 'Manual Receive', X.exportColumns(state.done), ''));
+$('xlsAll').addEventListener('click', () => saveXlsx(everyStatus(), 'ทุกสถานะ', X.exportColumns(true, true), 'All_'));
+function saveXlsx(groups, sheet, columns, tag) {
+  const jobs = groups.flatMap(g => g.jobs);
   if (!jobs.length) return;
-  const file = X.buildXlsx(state.done ? 'รับแล้ว' : 'Manual Receive', X.exportColumns(state.done), jobs);
+  const file = X.buildXlsx(sheet, columns, jobs);
   const at = L.thaiNow(), a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([file], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-  a.download = `ManualReceive_${L.fmtDate(at).split('/').reverse().join('')}_${L.fmtTime(at).replace(':', '')}.xlsx`;
+  a.download = `ManualReceive_${tag}${L.fmtDate(at).split('/').reverse().join('')}_${L.fmtTime(at).replace(':', '')}.xlsx`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   toast(`ดึง Excel ${groups.length} คัน ${jobs.length} รายการ`);
-});
+}
 
 // ---- mark a whole supplier as received (or take it back) ----
 const saved = key => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };

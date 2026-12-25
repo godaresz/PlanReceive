@@ -67,15 +67,17 @@ export function buildXlsx(sheetName, cols, rows) {
 }
 
 // Only what the receiving team needs
-export function exportColumns(done) {
+// done: the received list; all: pending and received together, with a plain ค้าง / รับแล้ว column first
+export function exportColumns(done, all = false) {
   const t = (title, width, get) => ({ title, width, type: 'text', get });
   return [
+    ...(all ? [t('สถานะ', 10, j => (j.done ? 'รับแล้ว' : 'ค้าง'))] : []),
     { title: 'รถเข้า', width: 18, type: 'date', get: j => j.arrival }, t('WH', 7, j => j.wh), t('Supplier', 11, j => j.supplier),
     t('ขนส่ง', 10, j => j.carrier), t('คันที่', 8, j => j.truckNo),
     t('Order No.', 15, j => j.order), t('Part No.', 14, j => j.part), t('ชื่อ Part', 24, j => j.partName),
     { title: 'จำนวน', width: 10, type: 'num', get: j => j.box }, t('หน่วย', 9, j => (j.rack ? 'Rack' : 'กล่อง')),
     { title: 'ชิ้น', width: 8, type: 'num', get: j => j.qty }, t('Dock', 8, j => j.dock),
     { title: 'Due ในระบบ', width: 18, type: 'date', get: j => j.due ?? j.rawDue }, { title: 'Due ที่ถูก', width: 18, type: 'date', get: j => j.right ?? 'ตรวจสอบเอง' },
-    ...(done ? [t('สถานะ', 12, j => j.status), { title: 'รับเมื่อ', width: 18, type: 'date', get: j => j.received }, t('รหัสผู้รับ', 12, j => j.by || ''), t('ชื่อผู้รับ', 26, j => j.byName || '')] : []),
+    ...(done || all ? [t(all ? 'รายละเอียดสถานะ' : 'สถานะ', all ? 26 : 12, j => j.status), { title: 'รับเมื่อ', width: 18, type: 'date', get: j => j.received }, t('รหัสผู้รับ', 12, j => j.by || ''), t('ชื่อผู้รับ', 26, j => j.byName || '')] : []),
   ];
 }

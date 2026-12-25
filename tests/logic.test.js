@@ -123,4 +123,6 @@ test('excel export: valid zip parts, text ids, escaped text, extra columns for r
   assert.match(text, /A&amp;B/);
   assert.match(text, /ตรวจสอบเอง/);
   assert.equal(exportColumns(true).length, exportColumns(false).length + 4);
+  const [first] = exportColumns(true, true);
+  assert.deepEqual([first.title, first.get({ done: true }), first.get({ done: false })], ['สถานะ', 'รับแล้ว', 'ค้าง']);
 });
