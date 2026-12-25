@@ -162,11 +162,13 @@ setInterval(tick, 5000);
 
 // Totals of what is on screen (tab, warehouse and search), and how far the receiving is
 function renderTotal(t, left, got) {
-  const n = x => x.toLocaleString('en-US'), all = left + got;
+  const n = x => x.toLocaleString('en-US'), all = left.items + got.items;
+  const of = [['รายการ', 'items'], ['Rack', 'racks'], ['กล่อง', 'boxes']].filter(([, k]) => k !== 'racks' || left[k] + got[k])
+    .map(([label, k]) => `<span class="nw"><b>${n(got[k])}</b> จาก ${n(left[k] + got[k])} ${label}</span>`).join(' · ');
   $('total').hidden = !t.trucks;
   const html = `<span class="t-name">${state.done ? 'รับแล้ว' : 'ค้าง'}ทั้งหมด${state.q.trim() ? 'ที่ค้นเจอ' : ''}${state.wh ? ` ${esc(state.wh)}` : ''}</span>
     <span class="t-nums">${[['คัน', t.trucks], ['รายการ', t.items], ['Rack', t.racks], ['กล่อง', t.boxes]].filter(([k, v]) => v || k !== 'Rack').map(([k, v]) => `<span${k === 'Rack' ? ' class="rack"' : ''}><b>${n(v)}</b> ${k}</span>`).join('')}</span>
-    <span class="t-got">รับแล้ว <b>${n(got)}</b> จากทั้งหมด <b>${n(all)}</b> รายการ<i><u style="width:${all ? got / all * 100 : 0}%"></u></i></span>`;
+    <span class="t-got">รับแล้ว ${of}<i><u style="width:${all ? got.items / all * 100 : 0}%"></u></i></span>`;
   if ($('total').dataset.html !== html) { $('total').innerHTML = html; $('total').dataset.html = html; }
 }
 
@@ -180,14 +182,14 @@ function render() {
   const jobs = state.jobs = state.rows ? L.applyMarks(L.buildJobs(state.rows, now), state.marks) : [];
   const whs = [...new Set(jobs.map(j => j.wh))].sort();
   if (state.wh && !whs.includes(state.wh)) whs.push(state.wh);
-  const count = done => L.filterJobs(jobs, { done, wh: state.wh, q: state.q }, now).length;
-  const left = count(false), got = count(true);
-  seg($('tabs'), [['0', `ค้าง ${left}`], ['1', `รับแล้ว ${got}`]], state.done ? '1' : '0');
+  const sum = done => L.sumTrucks(L.groupTrucks(L.filterJobs(jobs, { done, wh: state.wh, q: state.q }, now), now));
+  const left = sum(false), got = sum(true);
+  seg($('tabs'), [['0', `ค้าง ${left.items}`], ['1', `รับแล้ว ${got.items}`]], state.done ? '1' : '0');
   seg($('whs'), [['', 'ทุกคลัง'], ...whs.map(w => [w, w])], state.wh);
 
   const shown = L.filterJobs(jobs, state, now);
   const groups = L.groupTrucks(shown, now, state.done);
-  visible = groups; renderXls(); renderTotal(L.sumTrucks(groups), left, got);
+  visible = groups; renderXls(); renderTotal(state.done ? got : left, left, got);
   let html = '', day = null;
   groups.forEach(g => {
     const label = L.dayLabel(g.arrival, now);
