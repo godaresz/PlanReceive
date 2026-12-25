@@ -99,6 +99,10 @@ test('countdown to a truck', () => {
   assert.deepEqual([at(32), at(60), at(125), at(1440), at(2700), at(0), at(-12), at(-90)],
     ['อีก 32 นาที', 'อีก 1 ชม.', 'อีก 2 ชม. 5 นาที', 'อีก 1 วัน', 'อีก 1 วัน 21 ชม.', 'ถึงเวลาแล้ว', 'เลย 12 นาที', 'เลย 1 ชม. 30 นาที']);
 });
+test('totals of the trucks on screen', () => {
+  assert.deepEqual(L.sumTrucks([{ jobs: [1, 2], racks: 1, boxes: 4 }, { jobs: [3], racks: 0, boxes: 2 }]), { trucks: 2, items: 3, racks: 1, boxes: 6 });
+  assert.deepEqual(L.sumTrucks([]), { trucks: 0, items: 0, racks: 0, boxes: 0 });
+});
 test('day labels', () => {
   assert.equal(L.dayLabel(L.parseDate('20261224', '2100'), now), 'วันนี้ 24 ธ.ค. 2026');
   assert.equal(L.dayLabel(L.parseDate('20261225'), now), 'พรุ่งนี้ 25 ธ.ค. 2026');

@@ -131,6 +131,9 @@ export function groupTrucks(jobs, now, newestFirst = false) {
   return groups.sort((a, b) => (newestFirst ? cmp(at(b), at(a)) : cmp(at(a), at(b))) || cmp(a.wh, b.wh) || cmp(a.key, b.key));
 }
 
+export const sumTrucks = groups => groups.reduce((t, g) => ({ trucks: t.trucks + 1, items: t.items + g.jobs.length, racks: t.racks + g.racks, boxes: t.boxes + g.boxes }),
+  { trucks: 0, items: 0, racks: 0, boxes: 0 });
+
 // Several tabs of one device count once
 export function countDevices(list) {
   const seen = new Map(list.map(x => [x.d, !!x.m])), phones = [...seen.values()].filter(Boolean).length;

@@ -160,6 +160,16 @@ function tick() {
 }
 setInterval(tick, 5000);
 
+// Totals of what is on screen (tab, warehouse and search), and how far the receiving is
+function renderTotal(t, left, got) {
+  const n = x => x.toLocaleString('en-US'), all = left + got;
+  $('total').hidden = !t.trucks;
+  const html = `<span class="t-name">${state.done ? 'รับแล้ว' : 'ค้าง'}ทั้งหมด${state.q.trim() ? 'ที่ค้นเจอ' : ''}${state.wh ? ` ${esc(state.wh)}` : ''}</span>
+    <span class="t-nums">${[['คัน', t.trucks], ['รายการ', t.items], ['Rack', t.racks], ['กล่อง', t.boxes]].filter(([k, v]) => v || k !== 'Rack').map(([k, v]) => `<span${k === 'Rack' ? ' class="rack"' : ''}><b>${n(v)}</b> ${k}</span>`).join('')}</span>
+    <span class="t-got">รับแล้ว <b>${n(got)}</b> จากทั้งหมด <b>${n(all)}</b> รายการ<i><u style="width:${all ? got / all * 100 : 0}%"></u></i></span>`;
+  if ($('total').dataset.html !== html) { $('total').innerHTML = html; $('total').dataset.html = html; }
+}
+
 let lastHtml = '', introDone = false;
 function render() {
   const now = L.thaiNow();
@@ -171,12 +181,13 @@ function render() {
   const whs = [...new Set(jobs.map(j => j.wh))].sort();
   if (state.wh && !whs.includes(state.wh)) whs.push(state.wh);
   const count = done => L.filterJobs(jobs, { done, wh: state.wh, q: state.q }, now).length;
-  seg($('tabs'), [['0', `ค้าง ${count(false)}`], ['1', `รับแล้ว ${count(true)}`]], state.done ? '1' : '0');
+  const left = count(false), got = count(true);
+  seg($('tabs'), [['0', `ค้าง ${left}`], ['1', `รับแล้ว ${got}`]], state.done ? '1' : '0');
   seg($('whs'), [['', 'ทุกคลัง'], ...whs.map(w => [w, w])], state.wh);
 
   const shown = L.filterJobs(jobs, state, now);
   const groups = L.groupTrucks(shown, now, state.done);
-  visible = groups; renderXls();
+  visible = groups; renderXls(); renderTotal(L.sumTrucks(groups), left, got);
   let html = '', day = null;
   groups.forEach(g => {
     const label = L.dayLabel(g.arrival, now);

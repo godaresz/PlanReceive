@@ -78,6 +78,16 @@ h1 { font: 700 24px/1.3 var(--sign); margin: 0; }
 .pick[aria-checked=true] { background: #047857; border-color: #047857; }
 .pick[aria-checked=true]::after { content: ''; position: absolute; left: 6px; top: 1px; width: 6px; height: 12px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
 
+.total { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; margin: 4px 0 6px; padding: 10px 16px; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(18,26,58,.16); }
+.t-name { font: 700 18px/1.4 var(--sign); }
+.t-nums { display: flex; flex-wrap: wrap; gap: 0 20px; color: var(--ink-2); }
+.t-nums b { font: 700 26px/1.3 var(--sign); color: var(--ink); }
+.t-nums .rack, .t-nums .rack b { color: #6D28D9; }
+.t-got { margin-left: auto; min-width: 230px; font-size: 14px; color: var(--ink-2); }
+.t-got b { color: var(--ink); }
+.t-got i { display: block; height: 6px; margin-top: 3px; border-radius: 3px; background: #D3DAE7; overflow: hidden; }
+.t-got u { display: block; height: 100%; background: var(--green); transition: width .5s; }
+
 h2.day { display: flex; align-items: baseline; gap: 10px; font: 700 19px/1.4 var(--sign); margin: 14px 0 8px; color: var(--ink-2); }
 h2.day.today { color: var(--ink); }
 h2.day span { font: 500 15px 'IBM Plex Sans Thai', sans-serif; color: var(--ink-2); }
@@ -188,6 +198,10 @@ mark { background: #FDE68A; color: inherit; border-radius: 2px; }
   .online { white-space: normal; }
   .truck > summary { grid-template-columns: 24px auto 1fr 16px; gap: 6px 10px; }
   .counts { justify-content: flex-end; gap: 6px; }
+  .total { padding: 8px 14px 10px; }
+  .t-name, .t-got { flex: 1 1 100%; }
+  .t-nums { gap: 0 16px; }
+  .t-nums b { font-size: 24px; }
   .count { min-width: 42px; }
   .when { min-width: 92px; padding: 7px 8px 6px; }
   .truck .right { grid-column: 1 / -1; grid-row: 3; }
